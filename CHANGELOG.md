@@ -6,6 +6,11 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Removed
+- **Memories.** The app never generated them, so the sidebar's Memories
+  strip never appeared; the feature and its endpoints
+  (`/api/v1/memories`) are gone. Libraries keep their (empty) tables.
+
 ## [0.2.5] — 2026-11-18
 
 ### Fixed

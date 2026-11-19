@@ -86,8 +86,6 @@ class TestHostMutationsBlocked:
             ("POST", "/api/v1/photos/recheck-missing", {}),
             ("POST", "/api/v1/presets", {"name": "x", "config": {}}),
             ("DELETE", "/api/v1/presets/x", None),
-            # bp_memories (1)
-            ("POST", "/api/v1/memories/refresh", {}),
             # bp_analysis (3)
             ("POST", "/api/v1/analyze/cancel", {}),
             ("POST", "/api/v1/import/cancel", {}),

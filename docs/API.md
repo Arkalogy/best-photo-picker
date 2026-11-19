@@ -1911,46 +1911,6 @@ curl 'http://localhost:5001/api/v1/on-this-day?month=6&day=15'
 
 ---
 
-## Memories
-
-Endpoints from `bp_memories.py`: auto-generated photo stories and highlights.
-
-### GET /api/v1/memories
-
-List all generated memories.
-
-**Response:**
-
-```json
-{ "memories": [ { "id": 1, "title": "Summer 2024", "photo_count": 20, "date_range": "..." } ] }
-```
-
-### GET /api/v1/memories/:memory_id
-
-Get a single memory with its photos.
-
-**Response:**
-
-```json
-{
-  "id": 1,
-  "title": "Summer 2024",
-  "photos": [ { "id": 42, "filepath": "...", "hash": "abc123", "date": "2024-06-15", "score": 0.82 } ]
-}
-```
-
-### POST /api/v1/memories/refresh
-
-Regenerate all memories from current photo data.
-
-**Response:**
-
-```json
-{ "count": 5, "memories": [ "..." ] }
-```
-
----
-
 ## Tags
 
 Endpoints from `bp_tags.py`: tag CRUD, photo tagging, search, batch operations.

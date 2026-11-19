@@ -241,7 +241,6 @@ def _register_blueprints(app: Flask) -> None:
     from bpp.web.bp_library import bp as library_bp
     from bpp.web.bp_logs import bp as logs_bp
     from bpp.web.bp_media import bp as media_bp
-    from bpp.web.bp_memories import bp as memories_bp
     from bpp.web.bp_model_admin import bp as model_admin_bp
     from bpp.web.bp_model_registry import bp as model_registry_bp
     from bpp.web.bp_models import bp as models_bp
@@ -292,7 +291,6 @@ def _register_blueprints(app: Flask) -> None:
         settings_bp,
         library_bp,
         tags_bp,
-        memories_bp,
         calendar_bp,
         logs_bp,
         share_bp,

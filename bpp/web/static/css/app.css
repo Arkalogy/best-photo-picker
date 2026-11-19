@@ -793,12 +793,7 @@
     text-decoration: none;
   }
 
-  /* ── Memories (Sidebar) ── */
-  #memories-nav {
-    padding: 0 10px 8px;
-    flex-shrink: 0;
-  }
-  #memories-nav.hidden { display: none; }
+  /* ── On This Day (Sidebar): its strip and cards ── */
   #on-this-day { padding: 0 10px 8px; flex-shrink: 0; }
   #on-this-day.hidden { display: none; }
   .otd-card {
@@ -849,17 +844,6 @@
   .memories-scroll::-webkit-scrollbar-track { background: transparent; }
   .memories-scroll::-webkit-scrollbar-thumb {
     background: rgba(255,255,255,0.10); border-radius: var(--radius-xs);
-  }
-  .memory-card {
-    position: relative; flex-shrink: 0;
-    width: 140px; height: 90px;
-    border-radius: var(--radius); overflow: hidden;
-    cursor: pointer; scroll-snap-align: start;
-    transition: transform 0.15s, box-shadow 0.15s;
-  }
-  .memory-card:hover {
-    transform: scale(1.04);
-    box-shadow: var(--shadow-md);
   }
   .memory-card-bg {
     position: absolute; inset: 0;

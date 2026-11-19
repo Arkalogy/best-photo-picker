@@ -29,7 +29,7 @@ def bare_app(tmp_path, _suppress_config):
 
 @pytest.fixture()
 def app_with_photos(tmp_path, _suppress_config):
-    """App seeded with photos that have dates for calendar/memories tests."""
+    """App seeded with photos that have dates for calendar tests."""
     d = _real(tmp_path)
     for i in range(5):
         p = os.path.join(d, f"photo_{i}.jpg")

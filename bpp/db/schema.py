@@ -371,10 +371,9 @@ CREATE TABLE IF NOT EXISTS face_extraction_journal (
     retry_count INTEGER NOT NULL DEFAULT 0
 );
 
--- Auto-generated memories (event-based photo stories).
--- Populated by bpp/db/memories.py:generate_memories() which clusters
--- photos by time + content and writes one row per memory + N rows in
--- memory_photos. Regenerated rather than incrementally updated.
+-- Memories (event-based photo stories) were removed before the app
+-- ever generated any; nothing reads or writes these tables now. They
+-- stay so the schema of existing libraries is unchanged.
 CREATE TABLE IF NOT EXISTS memories (
     id {_PK},
     title TEXT NOT NULL,

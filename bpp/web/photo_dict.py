@@ -232,7 +232,7 @@ def build_similar_entry(item: dict[str, Any], thumbs: Any, *, similarity: float 
 
 
 def build_photo_brief(item: dict[str, Any], thumbs: Any) -> dict[str, Any]:
-    """The small projection the calendar, On This Day and Memories send:
+    """The small projection the calendar and On This Day send:
     enough for a grid card and the lightbox lookup. ``hash`` is the
     thumbnail hash, as everywhere a thumbnail is fetched."""
     fp = item["filepath"]

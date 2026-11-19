@@ -45,7 +45,6 @@ import { initSliders, initTooltips, updateContentFilterLabel } from "./ui-helper
 import { setSensitiveMode } from "./sensitive.mjs";
 import { initTheme } from "./theme.mjs";
 import { initUpdateChecker } from "./update-checker.mjs";
-import { loadMemories, openMemory } from "./memories.mjs";
 import { loadOnThisDay } from "./on-this-day.mjs";
 import {
   loadOverridesFromDB,
@@ -347,8 +346,6 @@ async function _restorePhotosView(savedNav, albums) {
       await navigateToDeleted();
     } else if (savedNav.view === "hidden") {
       await navigateToHidden();
-    } else if (savedNav.view === "memory" && savedNav.viewId) {
-      await openMemory(/** @type {any} */ (savedNav.viewId));
     } else if (savedNav.view === "calendar") {
       navigateToCalendar();
     } else if (savedNav.view === "map") {
@@ -389,7 +386,7 @@ async function _restorePhotosView(savedNav, albums) {
 }
 
 /**
- * Load what the sidebar shows: pets, memories, tags, faces (or start / follow
+ * Load what the sidebar shows: pets, tags, faces (or start / follow
  * face extraction).
  * @param {any} st
  */
@@ -398,7 +395,6 @@ async function _loadSidebar(st) {
   const win = window;
   if (st.pet_detection_done && win.loadPetClusters) await win.loadPetClusters();
   loadOnThisDay();
-  loadMemories();
   win.loadTagsList?.().then(() => win.renderAlbumNav?.());
   if (st.face_extraction_done) {
     await loadFaceClusters();

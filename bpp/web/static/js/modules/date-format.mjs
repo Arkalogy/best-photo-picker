@@ -4,7 +4,7 @@
  *
  * Loaded in index.html via the modules-bridge `<script type="module">`
  * which re-exposes these as globals on `window` so the existing
- * non-module callers (lightbox.js, calendar.js, memories.js, etc.)
+ * non-module callers (lightbox.js, calendar.js, etc.)
  * keep working unchanged. New code should `import` from here.
  */
 

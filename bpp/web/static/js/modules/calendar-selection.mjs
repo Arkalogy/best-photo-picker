@@ -12,7 +12,7 @@
 import { apiFetch } from "./api-client.mjs";
 import { fetchAllPages } from "./paging.mjs";
 import { getParams } from "./analysis.mjs";
-import { renderGridFromItems } from "./memories.mjs";
+import { renderGridFromItems } from "./grid-items.mjs";
 import { toast, toastError } from "./toast.mjs";
 import { calendarOpenDay } from "./calendar.mjs";
 import { escVal } from "./text-format.mjs";

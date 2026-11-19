@@ -13,7 +13,7 @@ import { viewFetch } from "./view-guard.mjs";
 import { state } from "./state.mjs";
 import { toast, toastError } from "./toast.mjs";
 import { esc, escVal } from "./text-format.mjs";
-import { renderGridFromItems } from "./memories.mjs";
+import { renderGridFromItems } from "./grid-items.mjs";
 
 /**
  * @typedef {Object} OnThisDayPhoto

@@ -180,23 +180,6 @@ def _add_photo(conn, tmp_path, name, **cols):
     return photo_id
 
 
-def test_memories_send_a_count_and_dates(conn, tmp_path):
-    from bpp.db.memories import get_memory, list_memories
-
-    hero = _add_photo(conn, tmp_path, "a.jpg", sha256=MARKUP)
-    conn.execute(
-        "INSERT INTO memories (title, date_start, date_end, hero_photo_id, photo_count, score)"
-        " VALUES ('t', ?, ?, ?, ?, 1.0)",
-        (MARKUP, "2024-06-01", hero, MARKUP),
-    )
-    conn.commit()
-    (memory,) = list_memories(conn)
-    assert MARKUP not in json.dumps(memory)
-    assert MARKUP not in json.dumps(get_memory(conn, memory["id"]))
-    assert memory["photo_count"] == 0
-    assert memory["date_start"] is None and memory["date_end"] == "2024-06-01"
-
-
 def test_face_groups_with_a_text_id_are_not_people(conn, tmp_path):
     from bpp.db.face_embedding_safety import active_embedding_dim
     from bpp.db.face_queries import load_face_clusters
