@@ -69,6 +69,17 @@ describe("appConfirm", () => {
     await expect(promise).resolves.toBe(true);
   });
 
+  test("cancelLabel names the cancel button (default: Cancel)", async () => {
+    const promise = appConfirm("Download?", null, { okLabel: "Download", cancelLabel: "Skip" });
+    const cancel = /** @type {HTMLButtonElement} */ (dialog().querySelector('[data-arg0="false"]'));
+    expect(cancel.textContent).toBe("Skip");
+    resolveConfirm(false);
+    await expect(promise).resolves.toBe(false);
+    appConfirm("Delete?");
+    expect(dialog().querySelector('[data-arg0="false"]')?.textContent).toBe("Cancel");
+    resolveConfirm(false);
+  });
+
   test("escapes the message + subtitle + okLabel for HTML safety", () => {
     appConfirm("<script>x", "<b>y</b>", { okLabel: "<i>OK</i>" });
     expect(dialog().innerHTML).toContain("&lt;script&gt;x");

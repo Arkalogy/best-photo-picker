@@ -6,6 +6,19 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **Smart search asks before its 580 MB download.** Finishing an
+  import started the smart search model downloading from Hugging Face
+  without asking. Now a prompt shows each file, its size and host and
+  what smart search is for, then **Download** or **Skip**. The answer
+  is remembered: Skip turns smart search off (back on in Settings →
+  Models), and Esc just asks again later. The Analyze prompt offers it
+  as an unticked option and its button names what will download and
+  its size. The server refuses the download until it's approved, and
+  search no longer fetches the text model on a first search without
+  it, nor does the Documents album. Installs that already have the
+  model keep working unasked.
+
 ### Removed
 - **Memories.** The app never generated them, so the sidebar's Memories
   strip never appeared; the feature and its endpoints

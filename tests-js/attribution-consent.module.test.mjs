@@ -16,9 +16,9 @@ vi.mock("../bpp/web/static/js/modules/toast.mjs", () => ({
   toastError: toastErrorMock,
 }));
 
-const { attributionOkLabel, attributionSectionHTML } =
+const { attributionSectionHTML } =
   await import("../bpp/web/static/js/modules/attribution-consent.mjs");
-const { analyzePreflightConsent } =
+const { analyzePreflightConsent, preflightOkLabel } =
   await import("../bpp/web/static/js/modules/analysis-preflight.mjs");
 
 const BUNDLE = {
@@ -75,11 +75,26 @@ describe("attributionSectionHTML", () => {
   });
 });
 
-describe("attributionOkLabel", () => {
-  test("names what the click does", () => {
-    expect(attributionOkLabel(true, false)).toBe("Accept & analyze");
-    expect(attributionOkLabel(true, true)).toBe("Accept, download & analyze");
-    expect(attributionOkLabel(false, true)).toBe("Analyze without them");
+describe("preflightOkLabel", () => {
+  test("names what the click does, and the size of what downloads", () => {
+    const bundle = true;
+    expect(preflightOkLabel({ downloadMb: 0, bundle, accepted: true })).toBe("Accept & analyze");
+    expect(preflightOkLabel({ downloadMb: 0.3, bundle, accepted: true })).toBe(
+      "Accept, download 0.3 MB & analyze"
+    );
+    expect(preflightOkLabel({ downloadMb: 0, bundle, accepted: false })).toBe(
+      "Analyze without them"
+    );
+    expect(preflightOkLabel({ downloadMb: 579, bundle, accepted: false })).toBe(
+      "Download 579 MB & analyze without them"
+    );
+    expect(preflightOkLabel({ downloadMb: 579, bundle: false, accepted: false })).toBe(
+      "Download 579 MB & analyze"
+    );
+    expect(preflightOkLabel({ downloadMb: 0, bundle: false, accepted: false })).toBe("Analyze");
+    expect(
+      preflightOkLabel({ downloadMb: 0, anyUnknown: true, bundle: false, accepted: false })
+    ).toBe("Download & analyze");
   });
 });
 
@@ -214,7 +229,9 @@ describe("analyzePreflightConsent with attribution models pending", () => {
       expect(doc.body.textContent).toContain("if you accept");
       expect(doc.getElementById("confirm-ok")?.textContent).toBe("Analyze without them");
       tick(doc);
-      expect(doc.getElementById("confirm-ok")?.textContent).toBe("Accept, download & analyze");
+      expect(doc.getElementById("confirm-ok")?.textContent).toBe(
+        "Accept, download 0.3 MB & analyze"
+      );
       return true;
     });
     await expect(analyzePreflightConsent()).resolves.toBe(true);

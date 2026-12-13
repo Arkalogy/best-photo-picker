@@ -249,6 +249,12 @@ def semantic_client(tmp_path, monkeypatch, offline_downloads):
                 "INSERT INTO clip_embeddings (photo_id, model_name, embedding) VALUES (?, ?, ?)",
                 (photo[0], CLIP_MODEL_NAME, emb.tobytes()),
             )
+    # The owner approved the smart search download (else a missing text
+    # model would keep search from loading it).
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES ('clip_download_consent', 'granted') "
+        "ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+    )
     conn.commit()
 
     # Mock compute_text_embedding to return a known vector

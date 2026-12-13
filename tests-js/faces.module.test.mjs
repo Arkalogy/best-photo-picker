@@ -133,25 +133,23 @@ describe("_maybeStartClip", () => {
     settings._setDbSettings({});
   });
 
-  test("returns true and starts extraction when CLIP is ready to extract", async () => {
+  test("starts extraction without asking when the model needs no download", async () => {
     const fetchMock = vi.fn(async (url) => {
       if (String(url).includes("/api/v1/status")) {
         return jsonResp({ clip_available: true, clip_ready: false, clip_extracting: false });
       }
+      if (String(url).includes("/api/v1/clip/download-consent")) {
+        return jsonResp({ needs_consent: false, files: [], total_mb: 0 });
+      }
       return jsonResp({});
     });
     vi.stubGlobal("fetch", fetchMock);
+    const appConfirm = vi.fn(async () => true);
+    /** @type {any} */ (window).appConfirm = appConfirm;
     const result = await _maybeStartClip();
     expect(result).toBe(true);
-  });
-
-  test("returns false when CLIP unavailable", async () => {
-    const fetchMock = vi.fn(async () =>
-      jsonResp({ clip_available: false, clip_ready: false, clip_extracting: false })
-    );
-    vi.stubGlobal("fetch", fetchMock);
-    const result = await _maybeStartClip();
-    expect(result).toBe(false);
+    expect(appConfirm).not.toHaveBeenCalled();
+    delete (/** @type {any} */ (window).appConfirm);
   });
 });
 

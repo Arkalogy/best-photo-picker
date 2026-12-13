@@ -183,16 +183,21 @@ export function listenImportProgress() {
       win.showTuningState?.();
       win.loadPhotosAndRecompute?.();
       win.refreshSmartAlbums?.();
-      if (win.faceRecognitionAvailable) win.startFaceExtraction?.();
+      // Face extraction may ask before its downloads; the smart search
+      // prompt waits for that answer (one dialog shows at a time).
+      const faces = win.faceRecognitionAvailable ? win.startFaceExtraction?.() : undefined;
       win._analyzePhotoCount = msg.analyzed || 0;
       const maybeStartClip = win._maybeStartClip;
       if (typeof maybeStartClip === "function") {
-        maybeStartClip().then(/** @param {boolean} started */ (started) => {
-          if (!started) {
-            win._analyzeStop?.();
-            win.hideStatusProgress?.();
-          }
-        });
+        Promise.resolve(faces)
+          .catch(() => {})
+          .then(() => maybeStartClip())
+          .then(/** @param {boolean} started */ (started) => {
+            if (!started) {
+              win._analyzeStop?.();
+              win.hideStatusProgress?.();
+            }
+          });
       } else {
         win._analyzeStop?.();
         win.hideStatusProgress?.();

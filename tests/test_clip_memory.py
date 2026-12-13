@@ -152,6 +152,8 @@ def test_document_albums_use_the_matrix_without_a_second_copy(tmp_path, monkeypa
     fake_matrix = np.array([match if p == pids[0] else -match for p in pids])
     monkeypatch.setattr("bpp.db.clip.load_clip_matrix", lambda conn: (pids, fake_matrix))
     monkeypatch.setattr("bpp.scoring.clip_embed.compute_text_embedding", lambda prompt: match)
+    # The owner approved smart search (else the text model isn't loaded).
+    monkeypatch.setattr("bpp.db.clip_consent.download_allowed", lambda conn: True)
     monkeypatch.setattr(
         "bpp.db.clip.get_all_clip_embeddings",
         lambda conn: pytest.fail("loads per-photo copies again"),

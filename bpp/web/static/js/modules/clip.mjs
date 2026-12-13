@@ -15,15 +15,18 @@
  */
 
 import { apiFetch, authEventSource, thumbUrl } from "./api-client.mjs";
+import { ensureClipConsent } from "./clip-consent.mjs";
 import { parseSSE } from "./format-helpers.mjs";
 import { escapeAttr } from "./text-format.mjs";
 import { showToast, toast, toastError } from "./toast.mjs";
 
 /**
  * Kick off CLIP embedding extraction. Hides the trigger button,
- * shows progress, opens the SSE consumer.
+ * shows progress, opens the SSE consumer. The first run downloads the
+ * model (about 600 MB): never without the owner's yes.
  */
 export async function startClipExtraction() {
+  if (!(await ensureClipConsent())) return;
   const btn = document.getElementById("btn-clip-extract");
   const prog = document.getElementById("clip-progress");
   if (btn) btn.classList.add("hidden");

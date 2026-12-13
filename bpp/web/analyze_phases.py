@@ -86,6 +86,14 @@ def run_clip_phase(
         log.info("CLIP model not available, skipping Phase 3")
         return 0
 
+    from bpp.web.clip_consent import download_allowed
+
+    if not download_allowed(conn):
+        # Its ~600 MB download waits for the owner's yes (the prompt
+        # after this analysis asks); nothing is fetched here.
+        log.info("Smart search download not approved, skipping Phase 3")
+        return 0
+
     from bpp.utils.download import announce_downloads
 
     emit({"type": "status", "message": "Checking CLIP model…"})
