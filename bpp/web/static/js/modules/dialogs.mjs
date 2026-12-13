@@ -24,6 +24,23 @@ import { esc, escapeAttr } from "./text-format.mjs";
 /** @type {ConfirmResolver | ((value: any) => void) | null} */
 let _confirmResolve = null;
 
+/** True when the last dialog was closed with Esc or the backdrop. */
+let _dismissed = false;
+
+/**
+ * Was the dialog that just resolved closed with Esc or a backdrop click,
+ * rather than a button? Read once after awaiting `appConfirm` (reading
+ * clears it): a dialog whose Cancel button means a remembered "no" can
+ * treat a dismissal as "ask me later" instead.
+ *
+ * @returns {boolean}
+ */
+export function confirmWasDismissed() {
+  const was = _dismissed;
+  _dismissed = false;
+  return was;
+}
+
 /**
  * Override the active resolver. Used by custom dialogs (e.g.
  * `_promptFaceInstall` in analysis.js) that build their own button
@@ -73,6 +90,7 @@ function _onConfirmKey(e) {
 export function dismissConfirm() {
   const overlay = document.getElementById("confirm-overlay");
   if (overlay?.querySelector("button:disabled")) return;
+  _dismissed = true;
   resolveConfirm(false);
 }
 
@@ -86,8 +104,8 @@ export function dismissConfirm() {
  *   appConfirm("Delete this?", "This cannot be undone", { okLabel: "Delete" })
  *
  * @param {string} message
- * @param {string | null | { okLabel?: string, okClass?: string, bodyHTML?: string }} [subtitle]
- * @param {{ okLabel?: string, okClass?: string, bodyHTML?: string }} [opts]
+ * @param {string | null | { okLabel?: string, okClass?: string, bodyHTML?: string, cancelLabel?: string }} [subtitle]
+ * @param {{ okLabel?: string, okClass?: string, bodyHTML?: string, cancelLabel?: string }} [opts]
  * @returns {Promise<boolean>}
  */
 export function appConfirm(message, subtitle, opts) {
@@ -95,7 +113,8 @@ export function appConfirm(message, subtitle, opts) {
   if (typeof subtitle === "object" && subtitle !== null) {
     return appConfirm(message, null, subtitle);
   }
-  const { okLabel = "OK", okClass = "primary", bodyHTML = "" } = opts || {};
+  const { okLabel = "OK", okClass = "primary", bodyHTML = "", cancelLabel = "Cancel" } = opts || {};
+  _dismissed = false;
   return new Promise((resolve) => {
     _confirmResolve = resolve;
     let html = `<p id="confirm-message">${esc(message)}</p>`;
@@ -104,7 +123,7 @@ export function appConfirm(message, subtitle, opts) {
     }
     if (bodyHTML) html += bodyHTML;
     html += `<div class="confirm-actions">
-      <button data-action="resolveConfirm" data-arg0="false">Cancel</button>
+      <button data-action="resolveConfirm" data-arg0="false">${esc(cancelLabel)}</button>
       <button class="${escapeAttr(okClass)}" id="confirm-ok" data-action="resolveConfirm" data-arg0="true">${esc(okLabel)}</button>
     </div>`;
     _showConfirmOverlay(html);

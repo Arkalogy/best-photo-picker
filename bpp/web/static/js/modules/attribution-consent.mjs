@@ -52,14 +52,3 @@ export function attributionSectionHTML(bundle) {
     <p class="confirm-sub">Without them, Best Photo Picker can't find faces or people, or score expressions and composition. You can accept them later in Settings → Models.</p>
   </div>`;
 }
-
-/**
- * OK-button label for the current checkbox state.
- * @param {boolean} accepted  checkbox ticked
- * @param {boolean} downloads  some models download only once accepted
- * @returns {string}
- */
-export function attributionOkLabel(accepted, downloads) {
-  if (!accepted) return "Analyze without them";
-  return downloads ? "Accept, download & analyze" : "Accept & analyze";
-}

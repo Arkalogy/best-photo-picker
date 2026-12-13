@@ -74,7 +74,12 @@ class TestModelsPendingEndpoint:
                 legal_entry_id="openai_clip_vit_b32_onnx",
             ),
         ]
-        with patch("bpp.scoring.model_manifest.all_models", return_value=fake):
+        # The fakes borrow the smart search registry entry; its download
+        # isn't approved here, so the list must offer it.
+        with (
+            patch("bpp.scoring.model_manifest.all_models", return_value=fake),
+            patch("bpp.web.clip_consent.download_allowed", return_value=False),
+        ):
             ctx = app.extensions["bpp"]
             r = _get(app, "/api/v1/models/pending", token=ctx.auth_token)
         assert r.status_code == 200

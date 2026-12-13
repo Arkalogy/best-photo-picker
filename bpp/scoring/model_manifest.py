@@ -217,6 +217,11 @@ def _pet_models() -> list[ModelEntry]:
     ]
 
 
+#: The smart search image model. On disk = the owner already said yes to
+#: smart search (see ``bpp.web.clip_consent``).
+CLIP_VISUAL_NAME = "CLIP visual encoder"
+
+
 def _clip_models() -> list[ModelEntry]:
     """CLIP (semantic search + smart dedup) — large, optional."""
     from bpp.scoring.clip_embed import (
@@ -249,7 +254,7 @@ def _clip_models() -> list[ModelEntry]:
 
     return [
         ModelEntry(
-            name="CLIP visual encoder",
+            name=CLIP_VISUAL_NAME,
             path=_CLIP_DIR / _CLIP_VISUAL_FN,
             url=_CLIP_VISUAL_URL,
             sha256=_CLIP_VISUAL_SHA,

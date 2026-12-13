@@ -1207,6 +1207,7 @@ Powers the pre-analysis dialog.
 { "models": [ { "name": "CLIP visual encoder", "size_mb": 336,
                 "host": "huggingface.co", "url": "…",
                 "legal_entry_id": "openai_clip_vit_b32_onnx",
+                "kind": "semantic_search",
                 "needs_acceptance": false } ],
   "total_mb": 336,
   "attribution": [ { "name": "Selfie segmenter", "size_mb": 0.3, "…": "…",
@@ -1220,6 +1221,12 @@ Powers the pre-analysis dialog.
                  "reason": "needs_license", "research_only": false,
                  "default_for_kind": false, "from_plugin": false } ] }
 ```
+
+`kind` says what each model is for; the dialog shows the smart search
+files (`semantic_search`) in a section of their own, with an unticked
+checkbox. They are left out of `models` when the Smart search switch
+(`model_clip`) is off, and when the owner's answer is already yes
+(given, or the visual encoder is on disk from before).
 
 `models` download now. `attribution` download only if the user accepts
 the attribution-licensed models in the dialog's combined step (see
@@ -1544,9 +1551,36 @@ Detect groups of people who appear together in photos.
 
 ### POST /api/v1/clip/extract
 
-Start CLIP embedding extraction for semantic search.
+Start CLIP embedding extraction for semantic search. The first run
+downloads the visual encoder (about 340 MB): until the owner has
+approved the smart search download (below), this refuses with `409`
+`{"code": "consent_needed", "context": {"size_mb": 579}}` and fetches
+nothing. A visual encoder already on disk counts as an earlier yes.
 
 **Response:** `202` with `{"status": "started"}`
+
+### GET /api/v1/clip/download-consent
+
+What the smart search download prompt shows: the files still to
+download, their total, the owner's stored answer and the Smart search
+switch.
+
+```json
+{ "needs_consent": true, "consent": null, "enabled": true,
+  "files": [ { "name": "CLIP visual encoder", "size_mb": 336, "host": "huggingface.co" } ],
+  "total_mb": 579.3 }
+```
+
+`consent` is `"granted"`, `"declined"` or `null` (never asked).
+
+### POST /api/v1/clip/download-consent
+
+Owner-only. Store the answer to that prompt. Body: `{"choice": "download"}`
+allows the download (and turns the Smart search switch on);
+`{"choice": "skip"}` declines it and turns the switch off. Any other
+choice is a `400`. Returns the same body as the `GET`. A Download click on
+a smart search file in Settings → Models (`/api/v1/models/redownload`)
+also counts as `download`.
 
 ### GET /api/v1/clip/progress
 

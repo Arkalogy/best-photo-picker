@@ -7,7 +7,8 @@
 
 import { registerAction } from "./action-registry.mjs";
 import { apiFetch } from "./api-client.mjs";
-import { attributionOkLabel, attributionSectionHTML } from "./attribution-consent.mjs";
+import { attributionSectionHTML } from "./attribution-consent.mjs";
+import { isSmartSearchFile, recordClipChoice, smartSearchSectionHTML } from "./clip-consent.mjs";
 import { notifyModelsChanged } from "./models-changed.mjs";
 import { esc } from "./text-format.mjs";
 import { toastError } from "./toast.mjs";
@@ -120,6 +121,26 @@ export function downloadTotalLabel(totalMb, anyUnknown) {
 }
 
 /**
+ * Pure: the pre-flight OK button, naming what will download and its
+ * size (nothing large downloads behind a plain "Analyze").
+ *
+ * @param {{downloadMb: number, anyUnknown?: boolean, bundle: boolean, accepted: boolean}} s
+ *   ``downloadMb``: what downloads with the current choices (the other
+ *   models, the attribution ones once accepted, smart search if ticked);
+ *   ``bundle``: the dialog has the attribution step; ``accepted``: ticked.
+ * @returns {string}
+ */
+export function preflightOkLabel({ downloadMb, anyUnknown = false, bundle, accepted }) {
+  const size = downloadMb ? downloadTotalLabel(downloadMb, anyUnknown) : "";
+  // Only plugin models of unknown size: no number to show.
+  const dl = size ? `download ${size}` : anyUnknown ? "download" : "";
+  const Dl = dl && `D${dl.slice(1)}`;
+  if (bundle && !accepted) return dl ? `${Dl} & analyze without them` : "Analyze without them";
+  if (bundle) return dl ? `Accept, ${dl} & analyze` : "Accept & analyze";
+  return dl ? `${Dl} & analyze` : "Analyze";
+}
+
+/**
  * Show the ML-model consent / download gate before analyze. Returns
  * true if the user consented (or there was nothing to consent to) and
  * analyze should proceed; false if they cancelled.
@@ -158,19 +179,47 @@ export async function analyzePreflightConsent() {
     const attributionDownloads = (data && data.attribution) || [];
     const bundleModels = (bundle && bundle.models) || [];
     if (pending.length > 0 || blocked.length > 0 || bundleModels.length > 0) {
-      const { title, okLabel, bodyHTML, hasAttrDownloads } = _consentDialog(data, bundle);
-      // appConfirm renders synchronously, so the checkbox exists now.
-      const answer = win.appConfirm?.(title, null, { okLabel, bodyHTML });
+      const { title, bodyHTML, sizes } = _consentDialog(data, bundle);
       let accepted = false;
+      let includeClip = false;
+      const okLabel = () =>
+        preflightOkLabel({
+          downloadMb:
+            sizes.otherMb + (accepted ? sizes.attributionMb : 0) + (includeClip ? sizes.clipMb : 0),
+          anyUnknown: sizes.anyUnknown,
+          bundle: bundleModels.length > 0,
+          accepted,
+        });
+      // appConfirm renders synchronously, so the checkboxes exist now.
+      const answer = win.appConfirm?.(title, null, { okLabel: okLabel(), bodyHTML });
+      const relabel = () => {
+        const okBtn = document.getElementById("confirm-ok");
+        if (okBtn) okBtn.textContent = okLabel();
+      };
       const box = /** @type {HTMLInputElement | null} */ (document.getElementById("ml-attr-ack"));
       box?.addEventListener("change", () => {
         accepted = box.checked;
-        const okBtn = document.getElementById("confirm-ok");
-        if (okBtn) okBtn.textContent = attributionOkLabel(accepted, hasAttrDownloads);
+        relabel();
+      });
+      // Smart search (about 600 MB) is its own choice, unticked to start.
+      // Ticked = download it with this analysis. Unticked records nothing:
+      // only the smart search prompt's Skip button skips it for good (it
+      // asks after the analysis). The server leaves the box out once the
+      // answer is already yes.
+      const clipBox = /** @type {HTMLInputElement | null} */ (
+        document.getElementById("ml-clip-ack")
+      );
+      includeClip = !!clipBox?.checked;
+      clipBox?.addEventListener("change", () => {
+        includeClip = clipBox.checked;
+        relabel();
       });
       const ok = await answer;
       if (!ok) return false;
       if (accepted && !(await _confirmAttributionBundle(bundleModels, box))) return false;
+      // A failure here is toasted; analysis still runs (without smart
+      // search, as the server won't fetch it unapproved).
+      if (clipBox && includeClip) await recordClipChoice("download");
     }
   } catch (e) {
     // If the manifest endpoint is unreachable, fall back to the old
@@ -194,12 +243,16 @@ export async function analyzePreflightConsent() {
  * @param {any} bundle  the attribution bundle, or null
  */
 function _consentDialog(data, bundle) {
-  const pending = data.models || [];
+  // Smart search gets its own section with a skip checkbox.
+  const clipFiles = (data.models || []).filter(isSmartSearchFile);
+  const pending = (data.models || []).filter((m) => !isSmartSearchFile(m));
   const blocked = data.blocked || [];
   // Downloads that happen only if the user accepts the bundle below.
   const attributionDownloads = data.attribution || [];
   const bundleModels = (bundle && bundle.models) || [];
-  const totalMb = (data.total_mb || 0) + (data.attribution_mb || 0);
+  const clipMb = clipFiles.reduce((sum, m) => sum + (m.size_mb || 0), 0);
+  const otherMb = Math.max(0, (data.total_mb || 0) - clipMb);
+  const totalMb = otherMb + (data.attribution_mb || 0);
   const totalLabel = downloadTotalLabel(
     totalMb,
     [...pending, ...attributionDownloads].some((m) => !m.size_mb),
@@ -241,7 +294,7 @@ function _consentDialog(data, bundle) {
   if (allDownloads) {
     downloadBody = `<p class="ml-consent-intro">These models will download to your machine (${esc(totalLabel)}). Cached locally, no photos leave your machine.</p>
         <ul class="ml-consent-list">${rows}</ul>`;
-  } else if (analyzeBlocked.length) {
+  } else if (analyzeBlocked.length || clipFiles.length) {
     // Analyze runs given current state — describe that
     // honestly, the banner below offers the optional features.
     downloadBody = `<p class="ml-consent-intro">Analysis runs on your device — no photos leave your machine.</p>`;
@@ -249,12 +302,16 @@ function _consentDialog(data, bundle) {
     downloadBody = `<p class="ml-consent-intro">Ready to analyze. Runs on your device — no photos leave your machine.</p>`;
   }
   const attributionHTML = bundleModels.length ? attributionSectionHTML(bundle) : "";
-  const bodyHTML = downloadBody + attributionHTML + blockedBanner;
-  const title = allDownloads ? "Download ML models?" : "Start analysis?";
-  const hasAttrDownloads = attributionDownloads.length > 0;
-  let okLabel = pending.length ? "Download & analyze" : "Analyze";
-  if (bundleModels.length) okLabel = attributionOkLabel(false, hasAttrDownloads);
-  return { title, okLabel, bodyHTML, hasAttrDownloads };
+  const clipHTML = clipFiles.length ? smartSearchSectionHTML(clipFiles) : "";
+  const bodyHTML = downloadBody + clipHTML + attributionHTML + blockedBanner;
+  const title = allDownloads || clipFiles.length ? "Download ML models?" : "Start analysis?";
+  const sizes = {
+    otherMb,
+    attributionMb: data.attribution_mb || 0,
+    clipMb,
+    anyUnknown: pending.some((m) => !m.size_mb),
+  };
+  return { title, bodyHTML, sizes };
 }
 
 /**
@@ -294,8 +351,9 @@ function _degradedConsent(win, e) {
   const errMsg = /** @type {any} */ (e)?.message || String(e);
   const bodyHTML =
     `<p>Best Photo Picker will download ML models for face detection, scoring, ` +
-    `and (optional) pets / CLIP search the first time it needs them. ` +
-    `Cached at ~/.cache/bpp. Runs on-device — no data leaves your machine.</p>` +
+    `and (optional) pets the first time it needs them. ` +
+    `Cached at ~/.cache/bpp. Runs on-device — no data leaves your machine. ` +
+    `Smart search (a larger download) asks separately.</p>` +
     `<p class="confirm-sub ml-consent-foot ml-consent-degraded">` +
     `Couldn't reach the model registry — using the generic prompt. ` +
     `(${esc(errMsg)})</p>`;

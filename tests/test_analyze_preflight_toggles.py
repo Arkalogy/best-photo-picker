@@ -209,6 +209,8 @@ def test_clip_phase_announces_its_download(monkeypatch):
     monkeypatch.setattr(clip_embed, "is_available", lambda: True)
     monkeypatch.setattr(clip_embed, "ensure_model", lambda: dl.announce("Downloading CLIP…"))
     monkeypatch.setattr("bpp.db.photos.get_photo_id_map_by_paths", lambda conn, paths: {})
+    # The owner approved the download (else the phase skips it).
+    monkeypatch.setattr("bpp.web.clip_consent.download_allowed", lambda conn: True)
     analyze_phases.run_clip_phase(None, [], emit=events.append, cancel_event=None)
     assert {"type": "status", "message": "Downloading CLIP…"} in events
 

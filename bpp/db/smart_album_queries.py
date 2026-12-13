@@ -257,6 +257,12 @@ def _get_document_ids(conn: sqlite3.Connection, _rule: dict) -> list[int]:
     photo_ids_list, emb_matrix = load_clip_matrix(conn)  # one copy, no per-photo dict
     if not photo_ids_list:
         return []
+    # The text model may still be missing: fetch it only with the
+    # owner's yes (a Skip, or no answer, means no smart search here).
+    from bpp.db.clip_consent import download_allowed
+
+    if not download_allowed(conn):
+        return []
     text_emb = compute_text_embedding(DOCUMENT_PROMPT)
     if text_emb is None:
         return []

@@ -211,6 +211,9 @@ def compute_pending_and_blocked() -> tuple[list[dict], list[dict]]:
                     "host": e.host,
                     "url": e.url,
                     "legal_entry_id": legal.id,
+                    # What it's for: the prompt names the capability
+                    # (and offers to skip smart search, the big one).
+                    "kind": legal.kind,
                     "needs_acceptance": not license_ok,
                 }
             )
