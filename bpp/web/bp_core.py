@@ -351,6 +351,13 @@ def api_status() -> Response:
             "done": ctx.analysis_store.phash_done,
             "total": ctx.analysis_store.phash_total,
         },
+        # The one-time date check of libraries from before v45: "Checking
+        # photo dates N/M" in the status bar, same poller as above.
+        "date_check_progress": {
+            "running": ctx.analysis_store.date_check_running,
+            "done": ctx.analysis_store.date_check_done,
+            "total": ctx.analysis_store.date_check_total,
+        },
     }
     if principal_is_local_app():
         response["workdir"] = wd

@@ -15,7 +15,7 @@ from bpp.utils.logging import get_logger
 
 log = get_logger(__name__)
 
-SCHEMA_VERSION = 44
+SCHEMA_VERSION = 45
 
 # Resolved once at import time. Module-level dialect singleton means
 # this is stable for the process lifetime.
@@ -34,6 +34,10 @@ CREATE TABLE IF NOT EXISTS photos (
     date TEXT,
     date_day TEXT,
     date_month TEXT,
+    -- where date came from (v45): a DATE_SOURCE_* label from
+    -- bpp/exif_utils.py; write rules in bpp/db/photos_date_source.py.
+    -- NULL = not checked yet (see bpp/db/photos_redate.py).
+    date_source TEXT,
     blur_raw REAL,
     exposure_score REAL,
     face_score REAL,

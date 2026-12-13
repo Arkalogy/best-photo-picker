@@ -50,6 +50,9 @@ from bpp.web.state_init_phases import (  # noqa: E402
     backup_or_refuse_corrupt as _backup_or_refuse_corrupt,
 )
 from bpp.web.state_init_phases import (  # noqa: E402
+    check_dates_after_phase5 as _check_dates_after_phase5,
+)
+from bpp.web.state_init_phases import (  # noqa: E402
     import_from_legacy_caches as _import_from_legacy_caches,
 )
 from bpp.web.state_init_phases import (  # noqa: E402
@@ -70,7 +73,7 @@ def init_app_db(ctx: WebAppState) -> None:
     3. init_db + replay interrupted batch rename.
     4. Backfill Live Photo sidecars + legacy-cache import (analysis.json,
        face_embeddings, presets).
-    5. Backfill near-duplicate clusters + final smart-album refresh.
+    5. Background: dup clusters, smart-album refresh, date check (v45).
     """
     wd = ctx.state.get("workdir")
     if not wd:
@@ -187,6 +190,8 @@ def init_app_db(ctx: WebAppState) -> None:
             )
             ctx.phase5_failed = True
         finally:
+            # After the albums, so a long date check never delays them.
+            _check_dates_after_phase5(ctx, db_path_at_spawn, phase5_cancel)
             log.info(
                 "Phase 5 backfill done in %.1fs (db=%s, failed=%s)",
                 _time.perf_counter() - _t0,

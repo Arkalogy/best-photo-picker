@@ -25,7 +25,7 @@ import bpp.db.smart_album_ensure as sae
 from bpp.db.albums import create_album
 from bpp.db.connection import init_db
 from bpp.db.migrate import get_version
-from bpp.db.schema import create_tables
+from bpp.db.schema import SCHEMA_VERSION, create_tables
 from bpp.db.smart_album_ensure import _ensure_smart_album
 
 
@@ -130,7 +130,7 @@ def test_migration_v44_dedupes_duplicate_person_albums(tmp_path):
 
     create_tables(c)  # runs the v43 -> v44 migration
 
-    assert get_version(c) == 44
+    assert get_version(c) == SCHEMA_VERSION
     n_albums = c.execute("SELECT COUNT(*) FROM albums WHERE album_type='smart_person'").fetchone()[
         0
     ]

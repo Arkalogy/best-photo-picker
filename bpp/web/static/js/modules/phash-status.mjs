@@ -10,6 +10,10 @@
  * renders it so the user can actually SEE "Computing photo similarity
  * N/M" instead of wondering why the fans are spinning.
  *
+ * The one-time date check of libraries from before v45 (ARK-1048,
+ * /api/v1/status.date_check_progress) shows in the same bar as
+ * "Checking photo dates N/M"; the hash backfill wins while both run.
+ *
  * It self-stops: once it has seen the backfill running and then finish,
  * it hides the bar, refreshes smart albums (so the Duplicates album
  * appears), and stops polling. If no backfill is running at all, it
@@ -44,15 +48,18 @@ export async function monitorPhashBackfill() {
       } catch {
         break; // server gone / transient — stop quietly
       }
-      const p = st && st.phash_progress;
-      if (p && p.running) {
+      const hash = st && st.phash_progress;
+      const dates = st && st.date_check_progress;
+      const p = hash && hash.running ? hash : dates && dates.running ? dates : null;
+      const label = p === hash ? "Computing photo similarity" : "Checking photo dates";
+      if (p) {
         seenRunning = true;
         idle = 0;
         // Don't fight an active analyze for the shared progress bar —
         // analyze owns it; we only drive it when nothing else is.
         if (win.activeOperation !== "analyze") {
           const pct = p.total > 0 ? ((p.done / p.total) * 100).toFixed(0) : "0";
-          showStatusProgress(`Computing photo similarity ${p.done}/${p.total}`, pct);
+          showStatusProgress(`${label} ${p.done}/${p.total}`, pct);
         }
       } else if (seenRunning) {
         // Just finished: clear the bar + reveal the Duplicates album.
