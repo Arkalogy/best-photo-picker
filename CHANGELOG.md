@@ -6,7 +6,16 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-13
+
 ### Changed
+- **Libraries opened by 0.3.0 can't go back to 0.2.x.** The library
+  database moves to a new version so the corrected dates stick, and
+  older versions of the app refuse an upgraded library instead of
+  misreading it.
+- **The app's lens logo replaces the "BPP" text badge** in the
+  sidebar, the browser tab and the phone pairing page, matching the
+  Mac app and home-screen icons.
 - **`bpp analyze` and `bpp run` now read subfolders by default**, so a
   year/month photo folder or a NAS share (the Docker recipe) finds its
   photos. This changes what existing scripts read, and `--max` now
@@ -752,7 +761,9 @@ External calls are limited to documented features:
   desktop wrapper currently builds only the macOS bundle.
 - Python 3.11 only (CI tests this version; 3.12+ is unvalidated).
 
-[Unreleased]: https://github.com/Arkalogy/best-photo-picker/compare/v0.2.4...HEAD
+[Unreleased]: https://github.com/Arkalogy/best-photo-picker/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.3.0
+[0.2.5]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.2.5
 [0.2.4]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.2.4
 [0.2.3]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.2.3
 [0.2.2]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.2.2

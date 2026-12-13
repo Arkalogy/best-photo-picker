@@ -98,8 +98,8 @@ cache root.
 moving the rest of the cache. Useful when:
 
 - The host has a small SSD for the cache but a large HDD for the
-  ML weights (up to ~660 MB for the default set, more with opt-in
-  models).
+  ML weights (about 65 MB for the default set, 580 MB more with
+  smart search, more with other opt-in models).
 - A site-shared model directory is mounted read-only across multiple
   bpp instances (and the cache stays per-instance for write-heavy
   CLIP embeddings).

@@ -18,7 +18,7 @@ It **auto-scores your whole library for curation without uploading anything**, *
 > ```bash
 > pipx install --python 3.11 "bppicker[web]" && bpp demo
 > ```
-> Generates a sample library, runs the full UI locally, and deletes the sample library when you stop it (Ctrl+C). **The first analysis asks before downloading the on-device AI models (about 660 MB for the default set, mostly CLIP for visual search; optional features fetch their own later); they're cached, so that's a one-time download.** Your photos are never uploaded. bpp still makes a few small network calls of its own (a signed model-registry check at startup, an update check, map tiles) — all listed under [Privacy](#privacy).
+> Generates a sample library, runs the full UI locally, and deletes the sample library when you stop it (Ctrl+C). **The first analysis asks before downloading the on-device AI models (about 65 MB; smart search, which finds photos by describing them, is optional and asks separately before its 580 MB download; other optional features fetch their own later); they're cached, so that's a one-time download.** Your photos are never uploaded. bpp still makes a few small network calls of its own (a signed model-registry check at startup, an update check, map tiles) — all listed under [Privacy](#privacy).
 
 **[Website and Mac download →](https://arkalogy.github.io/best-photo-picker/)**
 
@@ -53,7 +53,7 @@ Claude writes the code. I own the product and the architecture, and nothing ship
 
 - The pip install needs Python 3.11 exactly
 - The Mac app is Apple Silicon only; Windows should work via pip but hasn't been tested end to end
-- The first analysis downloads about 660 MB of models (it asks first; optional features fetch their own later); after that they're cached
+- The first analysis downloads about 65 MB of models; in the app it asks first. Smart search is optional, and the app asks separately before its 580 MB download; other optional features fetch their own later. The command line (`bpp analyze`, `bpp run`) downloads what it needs without asking. After that they're cached
 - Face detection occasionally finds a face in a dog, a plate of food, or a flower bed. One click on **Not a face** fixes it.
 
 ## Features
@@ -159,6 +159,7 @@ Your browser opens the app. If it doesn't, use the link the terminal prints: it 
 Import and Analyze read every subfolder of the folder you pick, so you can import your whole Pictures folder. They leave out:
 
 - **The app's own libraries**: the one you import into, whole, and in any other library folder its `photos`, `data`, `cache`, `logs` and older libraries' `web_thumbs` folders (photos you keep elsewhere in that folder are read). Also the app's thumbnail and face-crop folders (`cache/web_thumbs`, `cache/face_crops`, `cache/pet_crops`) wherever they sit.
+- **A library's leftovers at the top of the folder you pick**: its `logs`, `web_thumbs` and `face_crops` folders, and a `data` or `cache` folder that holds the app's files (its database, analysis files or thumbnail folders), as in a library copied without its database.
 - **The app's earlier exports**: the `selected` and `thumbnails` folders in a folder the app exported to, recognized by the hidden `.bpp-export` file each export writes when it starts (so a cancelled export counts too) or by an older export's two report files (JSON and CSV). Other photos in that folder are read.
 - **Apple Photos libraries** (`.photoslibrary`, and the older iPhoto `.photolibrary`, Aperture `.aplibrary` and `.migratedphotolibrary`). Their contents are Photos' internal files. To use those photos, export them from Photos first; picking a Photos library itself as the source is refused with that message.
 - **Other media app libraries**: `.lrdata` (Lightroom previews), `.imovielibrary`, `.fcpbundle`.

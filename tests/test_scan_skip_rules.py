@@ -182,3 +182,39 @@ def test_import_skips_the_target_library_even_before_it_has_a_database(tmp_path)
 
     result = import_folder(conn, str(pictures), str(lib))
     assert [os.path.basename(p) for p in result.imported_paths] == ["real.jpg"]
+
+
+def test_users_own_data_and_cache_folders_at_the_top_are_read(tmp_path):
+    expected = sorted(
+        [
+            _touch(tmp_path / "data" / "a.jpg"),
+            _touch(tmp_path / "cache" / "2024" / "b.jpg"),
+        ]
+    )
+    assert _scan(tmp_path) == expected
+
+
+def test_app_data_and_cache_folders_at_the_top_are_skipped(tmp_path):
+    """A library copied without its database still holds analysis files
+    and the thumbnail folders: those are the app's, not photos."""
+    real = _touch(tmp_path / "photos" / "a.jpg")
+    _touch(tmp_path / "data" / "analysis.json")
+    _touch(tmp_path / "data" / "stray.jpg")
+    _touch(tmp_path / "cache" / "web_thumbs" / "t.jpg")
+    _touch(tmp_path / "cache" / "stray.jpg")
+    assert _scan(tmp_path) == [real]
+
+
+def test_a_users_data_folder_with_an_older_database_is_read(tmp_path):
+    """Older setups wrote analysis files next to the user's own photos:
+    that alone does not make the folder the app's (only
+    data/photopicker.db marks a library, rule 1)."""
+    expected = sorted(
+        [
+            _touch(tmp_path / "data" / "a.jpg"),
+            _touch(tmp_path / "data" / "2024" / "b.jpg"),
+        ]
+    )
+    _touch(tmp_path / "data" / "analysis_cache.db")
+    _touch(tmp_path / "data" / "analysis.json")
+    assert _scan(tmp_path) == expected
