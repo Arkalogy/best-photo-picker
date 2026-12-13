@@ -6,6 +6,19 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **`bpp analyze` and `bpp run` now read subfolders by default**, so a
+  year/month photo folder or a NAS share (the Docker recipe) finds its
+  photos. This changes what existing scripts read, and `--max` now
+  picks from the whole tree. Pass `--no-recursive` to read only the
+  top folder, as before. The working folder, the output folder and
+  earlier runs' outputs are never read as input.
+
+### Removed
+- **Memories.** The app never generated them, so the sidebar's Memories
+  strip never appeared; the feature and its endpoints
+  (`/api/v1/memories`) are gone. Libraries keep their (empty) tables.
+
 ### Fixed
 - **Smart search asks before its 580 MB download.** Finishing an
   import started the smart search model downloading from Hugging Face
@@ -18,13 +31,6 @@ this project follows [Semantic Versioning](https://semver.org/).
   search no longer fetches the text model on a first search without
   it, nor does the Documents album. Installs that already have the
   model keep working unasked.
-
-### Removed
-- **Memories.** The app never generated them, so the sidebar's Memories
-  strip never appeared; the feature and its endpoints
-  (`/api/v1/memories`) are gone. Libraries keep their (empty) tables.
-
-### Fixed
 - **Photos are dated by when they were taken, not when they were
   edited.** Edited or exported photos (Lightroom, Apple Photos) took the
   edit or export date, and photos with only the camera's "taken" date
@@ -33,6 +39,15 @@ this project follows [Semantic Versioning](https://semver.org/).
   analyzed before are corrected once, in the background, when they
   open; a date you set by hand is kept. The info panel now shows ISO,
   aperture, shutter speed, focal length and lens.
+- **Importing the Pictures folder brings in only your photos.** Import
+  and Analyze skip the app's own libraries, thumbnails, face crops
+  and earlier exports, Apple Photos libraries (export from
+  Photos first; picking one as the source now says so), other media
+  app libraries, app bundles on a Mac, hidden files and folders,
+  system and NAS folders such as `@eaDir` or `$Recycle.Bin`, and
+  `~/Library` when the home folder is picked. With links followed, a
+  link loop no longer repeats photos. The rules are listed in the
+  README under "What Import skips".
 
 ## [0.2.5] — 2026-11-18
 
