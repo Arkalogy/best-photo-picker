@@ -353,6 +353,11 @@ def api_import() -> tuple[Response, int]:
             "Invalid source directory",
             source_dir=source_dir,
         )
+    from bpp.scan_skip import PHOTOS_LIBRARY_MESSAGE, photo_library_package
+
+    if photo_library_package(source_dir):
+        # Its originals and previews are Photos' internal files.
+        raise ValidationError(PHOTOS_LIBRARY_MESSAGE, source_dir=source_dir)
 
     if ctx.worker.is_alive:
         raise ConflictError(

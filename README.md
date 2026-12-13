@@ -154,6 +154,23 @@ bpp serve --library ~/Photos/2024
 
 Your browser opens the app. If it doesn't, use the link the terminal prints: it carries a key for this run only, so other programs on the machine can't open your library (pass `--open-loopback` to skip the key). Import folders, adjust scoring weights with sliders, and export your curated selection.
 
+#### What Import skips
+
+Import and Analyze read every subfolder of the folder you pick, so you can import your whole Pictures folder. They leave out:
+
+- **The app's own libraries**: the one you import into, whole, and in any other library folder its `photos`, `data`, `cache`, `logs` and older libraries' `web_thumbs` folders (photos you keep elsewhere in that folder are read). Also the app's thumbnail and face-crop folders (`cache/web_thumbs`, `cache/face_crops`, `cache/pet_crops`) wherever they sit.
+- **The app's earlier exports**: the `selected` and `thumbnails` folders in a folder the app exported to, recognized by the hidden `.bpp-export` file each export writes when it starts (so a cancelled export counts too) or by an older export's two report files (JSON and CSV). Other photos in that folder are read.
+- **Apple Photos libraries** (`.photoslibrary`, and the older iPhoto `.photolibrary`, Aperture `.aplibrary` and `.migratedphotolibrary`). Their contents are Photos' internal files. To use those photos, export them from Photos first; picking a Photos library itself as the source is refused with that message.
+- **Other media app libraries**: `.lrdata` (Lightroom previews), `.imovielibrary`, `.fcpbundle`.
+- **App bundles on a Mac** (`.app`, `.bundle`, `.framework`, `.plugin` that hold an `Info.plist`). A folder you only named like one is read.
+- **Hidden files and folders** (names starting with `.`), such as `.Trashes`, `.Spotlight-V100`, `.DS_Store` and `._` AppleDouble files.
+- **System and NAS folders**, in any letter case: `$RECYCLE.BIN`, `System Volume Information`, `lost+found`, and Synology / QNAP `@eaDir`, `#recycle`, `#snapshot`, `@Recycle`, `@Recently-Snapshot`.
+- **`~/Library` on a Mac**, when you pick your home folder.
+
+With symbolic links followed (`follow_symlinks`), each real folder and photo is read once, so a link loop can't repeat photos.
+
+Folders you made yourself, at any depth, are read as usual, even ones named `data` or `cache`. The full rules live in `bpp/scan_skip.py`.
+
 ### CLI Mode (Batch Processing)
 
 ```bash
@@ -164,6 +181,8 @@ bpp run --input ~/Photos/MyKid --k 50 --out ~/curated --gallery
 bpp analyze --input ~/Photos/MyKid --out ~/workdir
 bpp select --workdir ~/workdir --source-root ~/Photos/MyKid --k 50 --out ~/curated --gallery
 ```
+
+`bpp analyze` and `bpp run` read subfolders too (a library sorted into year or month folders works as is), with the same skips as Import (see [What Import skips](#what-import-skips)); they also never read their own `--out` folder or an earlier run's output. Pass `--no-recursive` to read only the top of `--input`.
 
 `bpp select` and `bpp pick` copy photos only from the workdir or library you point them at, plus any folder you name with `--source-root`. Name the folder you analyzed; a file anywhere else is skipped and reported.
 

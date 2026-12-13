@@ -80,15 +80,25 @@ def do_analyze(args: argparse.Namespace) -> int:
     if not os.path.isdir(input_path):
         log.error("Input path does not exist or is not a directory: %s", input_path)
         return 1
+    from bpp.scan_skip import PHOTOS_LIBRARY_MESSAGE, photo_library_package
+
+    if photo_library_package(input_path):
+        log.error("%s: %s", input_path, PHOTOS_LIBRARY_MESSAGE)
+        return 1
 
     os.makedirs(workdir, exist_ok=True)
 
     with timer.section("scan"):
+        # Subfolders too (year/month folders, a NAS share), as the app
+        # does; --no-recursive reads the top folder only. The workdir
+        # and `bpp run`'s output folder are never scanned as input.
         images = scan_images(
             input_path,
             extensions=extensions,
             follow_symlinks=cfg_get(cfg, "follow_symlinks"),
             max_images=args.max,
+            recursive=not getattr(args, "no_recursive", False),
+            skip_paths=[workdir, *(getattr(args, "skip_paths", None) or [])],
         )
 
     if not images:
@@ -251,6 +261,8 @@ def do_run(args: argparse.Namespace) -> int:
         debug=getattr(args, "debug", False),
         dry_run=args.dry_run,
         extensions=args.extensions,
+        no_recursive=getattr(args, "no_recursive", False),
+        skip_paths=[outdir],
     )
     rc = do_analyze(analyze_ns)
     if rc != 0:
