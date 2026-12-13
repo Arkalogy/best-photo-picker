@@ -24,6 +24,16 @@ this project follows [Semantic Versioning](https://semver.org/).
   strip never appeared; the feature and its endpoints
   (`/api/v1/memories`) are gone. Libraries keep their (empty) tables.
 
+### Fixed
+- **Photos are dated by when they were taken, not when they were
+  edited.** Edited or exported photos (Lightroom, Apple Photos) took the
+  edit or export date, and photos with only the camera's "taken" date
+  took the file's copy date, which skewed the 3-per-day limit, month
+  coverage, the calendar, On This Day and burst grouping. Libraries
+  analyzed before are corrected once, in the background, when they
+  open; a date you set by hand is kept. The info panel now shows ISO,
+  aperture, shutter speed, focal length and lens.
+
 ## [0.2.5] — 2026-11-18
 
 ### Fixed

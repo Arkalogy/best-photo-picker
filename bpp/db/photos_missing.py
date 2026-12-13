@@ -200,3 +200,12 @@ def relocate_missing(conn: sqlite3.Connection, search_dir: str) -> int:
         conn.commit()
         log.info("Relocated %d missing photos via SHA-256 match", relocated)
     return relocated
+
+
+def sample_random_photos(conn: sqlite3.Connection, count: int = 100) -> list[str]:
+    """Return up to `count` random non-missing photo filepaths for spot-checking."""
+    rows = conn.execute(
+        "SELECT filepath FROM photos WHERE missing=0 ORDER BY RANDOM() LIMIT ?",
+        (count,),
+    ).fetchall()
+    return [r[0] for r in rows]

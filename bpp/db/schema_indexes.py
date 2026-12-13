@@ -104,4 +104,8 @@ CREATE INDEX IF NOT EXISTS idx_photos_moment ON photos (moment_cluster_id)
 -- Mirrors the v43 migration.
 CREATE INDEX IF NOT EXISTS idx_photos_sensitive ON photos (nudity_score)
     WHERE nudity_score > 0 OR sensitive_override IS NOT NULL;
+-- Rows the one-time re-date has not checked yet (v45). Empty once the
+-- pass has run, so the startup check costs nothing.
+CREATE INDEX IF NOT EXISTS idx_photos_date_unchecked ON photos (id)
+    WHERE date_source IS NULL;
 """

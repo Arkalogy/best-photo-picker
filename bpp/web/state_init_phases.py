@@ -29,7 +29,7 @@ import threading
 from typing import TYPE_CHECKING, Any
 
 from bpp.db.albums import sync_all_photos_album
-from bpp.db.connection import backup_db
+from bpp.db.connection import backup_db, get_db
 from bpp.db.migrate import (
     import_face_embeddings,
     import_from_analysis_json,
@@ -348,3 +348,80 @@ def backfill_dup_clusters_and_refresh(
         log.info("Smart albums refreshed after startup backfill")
     if backfill_error is not None:
         raise backfill_error
+
+
+def redate_on_open(conn: Any, cancel: threading.Event | None = None, store: Any = None) -> bool:
+    """The one-time date check of photos stored before v45.
+
+    Runs :func:`bpp.db.photos_redate.redate_photos` (it reads nothing
+    once every row is labelled). Progress goes to *store*
+    (``date_check_running/done/total``, shown by /api/v1/status and the
+    status bar) and to the log. When dates moved, the time-windowed
+    groupings are rebuilt here, because near-duplicate and Moment
+    clusters were cut on the old dates, and one plain-language line goes
+    to the activity feed. Returns True when any date changed. A failure
+    is logged, never raised: the next library open tries the rest again.
+    """
+    from bpp.db import photos_redate
+
+    def progress(done: int, total: int) -> None:
+        if store is not None:
+            store.date_check_running = True
+            store.date_check_done, store.date_check_total = done, total
+        log.info("Date check progress: %d/%d", done, total)
+
+    try:
+        res = photos_redate.redate_photos(conn, cancel=cancel, progress=progress)
+    except Exception:
+        log.warning("Date check failed; tried again next library open", exc_info=True)
+        return False
+    finally:
+        if store is not None:
+            store.date_check_running = False
+    if res.checked or res.skipped:
+        log.info(
+            "Date check: %d checked, %d corrected, %d unchanged, %d kept as set, "
+            "%d unreadable for now, %d with new camera details",
+            res.checked,
+            res.corrected,
+            res.unchanged,
+            res.kept,
+            res.skipped,
+            res.exif_enriched,
+        )
+    if not res.corrected:
+        return False
+    # Raw line for the activity feed; the dropdown's humanizer rewrites it.
+    log.info("Corrected the taken date of %d photo(s) from their camera data", res.corrected)
+    from bpp.db.dedupe import assign_near_duplicate_clusters
+    from bpp.db.moments import assign_moment_clusters
+
+    for name, fn in (
+        ("near-duplicate", assign_near_duplicate_clusters),
+        ("Moment", assign_moment_clusters),
+    ):
+        if cancel is not None and cancel.is_set():
+            break
+        try:
+            fn(conn)
+        except Exception:
+            log.warning("%s re-clustering after the date check failed", name, exc_info=True)
+    return True
+
+
+def check_dates_after_phase5(ctx: Any, db_path: str, cancel: threading.Event | None) -> None:
+    """Phase 5b, in the phase 5 thread once smart albums are refreshed:
+    the date check, then (when dates moved) a second smart-album refresh
+    and an analysis reload. Never raises."""
+    try:
+        conn = get_db(db_path)
+        if not redate_on_open(conn, cancel=cancel, store=getattr(ctx, "analysis_store", None)):
+            return
+        if cancel is not None and cancel.is_set():
+            return
+        from bpp.db.smart_albums import refresh_smart_albums
+
+        refresh_smart_albums(conn)
+        ctx.invalidate_analysis()
+    except Exception:
+        log.warning("Refresh after the date check failed", exc_info=True)

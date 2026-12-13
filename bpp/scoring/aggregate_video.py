@@ -14,10 +14,10 @@ from typing import Any
 
 import cv2
 
-from bpp.exif_utils import get_date
 from bpp.registry import ModelLoadBlockedError
 from bpp.scoring.blur import score_blur_raw
 from bpp.scoring.composition import score_composition
+from bpp.scoring.date_fields import date_fields
 from bpp.scoring.exposure import score_exposure
 from bpp.scoring.face import MIN_FACE_AREA_FRAC, detect_faces, score_face
 from bpp.scoring.model_load_gate import log_blocked_once
@@ -113,12 +113,9 @@ def analyze_single_video(
     averaged = {k: accum[k] / n for k in score_keys}
     averaged["face_count"] = round(averaged["face_count"])
 
-    dt = get_date(filepath)
     result: dict[str, Any] = {
         "filepath": filepath,
-        "date": dt.isoformat(),
-        "date_day": dt.strftime("%Y-%m-%d"),
-        "date_month": dt.strftime("%Y-%m"),
+        **date_fields(filepath),
         "is_video": 1,
         **averaged,
     }

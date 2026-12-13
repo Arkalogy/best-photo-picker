@@ -180,13 +180,14 @@ class TestExtractExifDate:
         assert result is None
 
     def test_with_exif_date(self, tmp_path):
-        """Create a JPEG with EXIF DateTimeOriginal and verify extraction."""
+        """DateTimeOriginal in the Exif sub-IFD, where cameras write it."""
+        from PIL.ExifTags import IFD
         from PIL.ExifTags import Base as ExifBase
 
         p = tmp_path / "dated.jpg"
         img = Image.new("RGB", (100, 100), "green")
         exif = img.getexif()
-        exif[ExifBase.DateTimeOriginal] = "2024:06:15 14:30:00"
+        exif.get_ifd(IFD.Exif)[ExifBase.DateTimeOriginal] = "2024:06:15 14:30:00"
         img.save(str(p), "JPEG", exif=exif.tobytes())
 
         result = extract_exif_date(str(p))
@@ -251,12 +252,13 @@ class TestGetDate:
         assert isinstance(result, datetime.datetime)
 
     def test_exif_preferred_over_mtime(self, tmp_path):
+        from PIL.ExifTags import IFD
         from PIL.ExifTags import Base as ExifBase
 
         p = tmp_path / "exif.jpg"
         img = Image.new("RGB", (100, 100))
         exif = img.getexif()
-        exif[ExifBase.DateTimeOriginal] = "2020:03:14 12:00:00"
+        exif.get_ifd(IFD.Exif)[ExifBase.DateTimeOriginal] = "2020:03:14 12:00:00"
         img.save(str(p), "JPEG", exif=exif.tobytes())
 
         result = get_date(str(p))

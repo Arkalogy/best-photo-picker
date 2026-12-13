@@ -14,6 +14,7 @@ from typing import Any
 
 from bpp.constants import ACTIVE_PHOTO_SQL, active_photo_sql
 from bpp.db.photos import PHOTO_COLS_SLIM
+from bpp.exif_utils import DATE_SOURCE_USER
 
 
 def get_date_distribution(
@@ -77,7 +78,8 @@ def count_photos_by_date_range(conn: sqlite3.Connection, start_date: str, end_da
 
 
 def update_photo_date(conn: sqlite3.Connection, photo_id: int, new_date: str) -> None:
-    """Update a photo's date, date_day, and date_month fields.
+    """Set a photo's date by hand: date, date_day, date_month, and
+    ``date_source='user'``, which no re-analysis or re-date overwrites.
 
     Args:
         conn: Database connection.
@@ -98,7 +100,7 @@ def update_photo_date(conn: sqlite3.Connection, photo_id: int, new_date: str) ->
     date_month = new_date[:7]
 
     conn.execute(
-        "UPDATE photos SET date=?, date_day=?, date_month=? WHERE id=?",
-        (new_date, date_day, date_month, photo_id),
+        "UPDATE photos SET date=?, date_day=?, date_month=?, date_source=? WHERE id=?",
+        (new_date, date_day, date_month, DATE_SOURCE_USER, photo_id),
     )
     conn.commit()
