@@ -8,7 +8,7 @@ build-backend = "hatchling.build"
 # *import* package stays `bpp` — `pip install bppicker` then
 # `import bpp` is the contract.
 name = "bppicker"
-version = "0.3.0"
+version = "0.3.1"
 description = "Local-first photo curation tool — score, deduplicate, and select the best photos from large collections"
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
@@ -72,6 +72,9 @@ raw = ["rawpy>=0.21"]
 inpaint = ["simple-lama-inpainting==0.1.0"]
 dev = [
     "bppicker[heic,web,faces,raw]",
+    # The Mac app verifies https downloads against certifi's bundle
+    # (desktop/sidecar_entry.py); its tests load that bundle.
+    "certifi",
     "pytest>=7.4",
     "pytest-cov>=4.1",
     # pytest-xdist gives ~2x test-job speedup in CI via parallel
