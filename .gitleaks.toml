@@ -1,0 +1,47 @@
+# gitleaks configuration for bpp.
+#
+# bpp is a public repository, so the secret scan is a contributor-facing gate,
+# not just a personal one. Two deliberate consequences:
+#   1. The commit hooks (scripts/secret-scan.sh) WARN and skip when gitleaks isn't installed
+#      rather than blocking — a contributor without gitleaks should still be
+#      able to commit.
+#   2. Allowlists stay narrow and documented, so a reviewer can see exactly
+#      what is exempt and why. Test fixtures that deliberately look like
+#      secrets carry an inline `gitleaks:allow` marker on the offending line
+#      (tests/_log_redaction_shared.py, tests/test_permanent_delete_recycle_bin.py,
+#      tests-js/boot-proof.module.test.mjs) instead of a path exemption, so the
+#      reason sits next to the value.
+
+title = "bpp gitleaks"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "bpp allowlist"
+# Paths are anchored at the repo root: an unanchored `dist/` would also skip the
+# vendored bundles under bpp/web/static/vendor/*/dist/, which must stay scanned.
+paths = [
+  '''^(node_modules|dist|build|\.venv|venv|coverage|htmlcov)/''',
+  # Caches that tests and linters leave behind (gitignored); compiled
+  # test files and Hypothesis's constants trip the generic rules.
+  '''(^|/)__pycache__/''',
+  '''^\.(hypothesis|pytest_cache|ruff_cache|mypy_cache)/''',
+  '''^(playwright-report|test-results)/''',
+  # Rust build output (gitignored); only a whole-tree `gitleaks dir .` sees it,
+  # and compiled .rmeta files trip the generic rules.
+  '''^desktop/src-tauri/target/''',
+  '''(^|/)(package-lock\.json|pnpm-lock\.yaml|uv\.lock|poetry\.lock)$''',
+  # Binary images only: an SVG is text and stays scanned.
+  '''\.(png|jpg|jpeg|gif|webp|ico|icns)$''',
+]
+
+# Whole-value placeholders only. These match the captured secret, so they are
+# anchored; a real key that merely contains "example" must still be reported.
+regexes = [
+  '''^#[0-9a-fA-F]{6,8}$''',
+  '''^your-[a-z-]*-key-here$''',
+  '''^example-[a-z-]*-key$''',
+  '''^REPLACE_WITH_[A-Z0-9_]+$''',
+  '''^<your-[^>]*>$''',
+]

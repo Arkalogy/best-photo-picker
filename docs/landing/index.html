@@ -974,8 +974,9 @@
         });
       })();
     </script>
-    <!-- Cloudflare Web Analytics: cookie-free visit counts. -->
-    <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "72e0b115ddfe40b89f4686399398dd0e"}'></script>
+    <!-- Cloudflare Web Analytics: cookie-free visit counts. The token is the
+         site's public id, sent by every visitor's browser, not a secret. -->
+    <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "72e0b115ddfe40b89f4686399398dd0e"}'></script> <!-- gitleaks:allow -->
     <script>
       (function () {
         // Google Analytics loads only after the visitor allows it (it sets cookies); the choice is

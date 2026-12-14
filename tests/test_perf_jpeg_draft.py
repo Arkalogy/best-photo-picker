@@ -11,9 +11,11 @@ import pytest
 from PIL import Image
 from PIL.JpegImagePlugin import JpegImageFile
 
+NAME = "big.jpg"
+
 
 def _jpeg(tmp_path, w=2400, h=1800, orientation=6):
-    p = str(tmp_path / "big.jpg")
+    p = str(tmp_path / NAME)
     exif = Image.Exif()
     exif[0x0112] = orientation
     Image.new("RGB", (w, h), "white").save(p, "JPEG", exif=exif.tobytes())
@@ -22,12 +24,17 @@ def _jpeg(tmp_path, w=2400, h=1800, orientation=6):
 
 @pytest.fixture()
 def decoded_sizes(monkeypatch):
+    """The size each decode of this test's JPEG was set up for. The spy
+    sits on the class, so it also sees decodes on other threads (a
+    thumbnail worker an earlier test in this process left running); only
+    this test's file counts."""
     sizes: list[tuple[int, int]] = []
     real = JpegImageFile.draft
 
     def spy(self, mode, size):
         out = real(self, mode, size)
-        sizes.append(self.size)
+        if str(getattr(self, "filename", "")).endswith(NAME):
+            sizes.append(self.size)
         return out
 
     monkeypatch.setattr(JpegImageFile, "draft", spy)
