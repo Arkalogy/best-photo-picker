@@ -17,7 +17,7 @@ import pytest
 from bpp.web.permanent_delete import claim, claim_name, plan_delete
 from tests.test_journal_recovery import _add_photo_file
 
-TOKEN = "0123456789abcdef"
+TOKEN = "0123456789abcdef"  # gitleaks:allow — a fixed test value, not a secret
 
 
 @pytest.fixture(autouse=True)

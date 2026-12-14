@@ -2,5 +2,6 @@
 
 from __future__ import annotations
 
-# A representative 64-hex token (matches secrets.token_hex(32) shape)
-_TOKEN = "0123456789abcdef" * 4
+# A representative 64-hex token (matches secrets.token_hex(32) shape). It is
+# the point of the suite, so it will always look like a key to a secret scan.
+_TOKEN = "0123456789abcdef" * 4  # gitleaks:allow

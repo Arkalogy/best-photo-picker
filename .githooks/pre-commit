@@ -46,6 +46,14 @@ if [ $errors -eq 0 ]; then
     echo -e "${GREEN}PASS${NC} No secrets detected in staged files"
 fi
 
+# ── 1b. gitleaks (the same scan .pre-commit-config.yaml runs) ──
+# The patterns above are a floor that needs no tool; gitleaks' rules catch
+# far more. The script skips with a note when gitleaks is not installed.
+if ! bash scripts/secret-scan.sh; then
+    echo -e "${RED}FAIL${NC} gitleaks found a possible secret in the staged changes"
+    errors=$((errors + 1))
+fi
+
 # ── 2. Forbidden files ──
 forbidden_patterns=('.env' 'credentials' '*.pem' '*.key' '*.p12' '*.jks')
 for pat in "${forbidden_patterns[@]}"; do
