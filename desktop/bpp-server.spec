@@ -38,6 +38,9 @@ HIDDEN_IMPORTS = [
     "bpp.db",
     "flask",
     "scipy.cluster.hierarchy",
+    # sidecar_entry.py points https verification at certifi's bundle; no
+    # bpp module imports certifi, so name it (its hook collects cacert.pem).
+    "certifi",
 ]
 
 # dlib / face_recognition / face_recognition_models are left out on

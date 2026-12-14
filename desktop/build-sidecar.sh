@@ -10,7 +10,7 @@
 #   cd desktop && ./build-sidecar.sh
 #
 # Prerequisites:
-#   pip install ".[web,heic,faces,raw,inpaint]" pyinstaller
+#   pip install ".[web,heic,faces,raw,inpaint]" pyinstaller certifi
 #
 # Signing: set BPP_CODESIGN_IDENTITY to a Developer ID identity in the
 # keychain to sign for distribution; without it the build is ad-hoc
@@ -38,6 +38,8 @@ cd "$PROJECT_ROOT"
 # it must fail, not ship. tests/test_sidecar_hidden_imports.py checks that
 # every scipy hidden import in the spec is checked here.
 python -c "import scipy.cluster.hierarchy" || { echo "scipy is required for the app build (re-clustering)"; exit 1; }
+python -c 'import certifi, os, sys; sys.exit(0 if os.path.isfile(certifi.where()) else 1)' \
+  || { echo "certifi is required for the app build (the app verifies https downloads against its bundle)"; exit 1; }
 python -c 'import cv2, os, sys; sys.exit(0 if os.path.isfile(os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml")) else 1)' \
   || { echo "OpenCV's Haar cascade is missing (the last-resort face detector needs it)"; exit 1; }
 

@@ -91,9 +91,11 @@ jobs:
         # maxed-out pip install (optional features can't pip-install
         # themselves inside a frozen binary at runtime). The same
         # BPP_EXTRAS list scopes the third-party inventory below.
+        # certifi is named because the server verifies https against
+        # its bundle (the extras already bring it in through mediapipe).
         run: |
           python -m pip install --upgrade pip
-          pip install ".[${BPP_EXTRAS}]" pyinstaller
+          pip install ".[${BPP_EXTRAS}]" pyinstaller certifi
 
       - name: Verify the live model registry manifest
         # Same gate as publish.yml: the app must not ship against a
@@ -308,6 +310,11 @@ jobs:
             version="$(perl -e 'alarm 120; exec @ARGV' "$server" --version 2>&1 || true)"
             echo "$version" | tail -3
             echo "$version" | grep -q "^bpp " || { ok=0; echo "::error::the signed server does not start"; }
+            # --version reads the model registry over https first, so a
+            # server that can't verify certificates says so here
+            if echo "$version" | grep -q "CERTIFICATE_VERIFY_FAILED"; then
+              ok=0; echo "::error::the signed server cannot verify https certificates (model downloads would fail)"
+            fi
             BPP_DISABLE_REMOTE_REGISTRY=1 perl -e 'alarm 300; exec @ARGV' "$server" selfcheck --require-all \
               || { ok=0; echo "::error::a bundled library does not load in the signed server"; }
           fi
