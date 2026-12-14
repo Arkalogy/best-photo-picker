@@ -82,7 +82,7 @@ App-level settings (theme, update check, product tour) and library-level setting
 
 ## Next steps
 
-- **Try the demo** — `pip install "bppicker[web]" && bpp demo` boots a synthetic library and the full UI. No photos of yours, no setup, no install of optional ML extras required. The first analysis asks before downloading the on-device models (about 660 MB for the default set; optional features fetch their own later); they're cached after that. bpp still checks its signed model registry and (unless you turn it off) GitHub for updates when the app opens — see the README's [Privacy](../README.md#privacy) section.
+- **Try the demo** — `pip install "bppicker[web]" && bpp demo` boots a synthetic library and the full UI. No photos of yours, no setup, no install of optional ML extras required. The first analysis asks before downloading the on-device models (about 65 MB; optional smart search asks separately before its 580 MB download, and other optional features fetch their own later); they're cached after that. bpp still checks its signed model registry and (unless you turn it off) GitHub for updates when the app opens — see the README's [Privacy](../README.md#privacy) section.
 - **Install for real** — `pip install "bppicker[web,faces]"` then `bpp serve --library ~/Pictures/MyLibrary`. See the [README](../README.md) for details on optional extras (HEIC, RAW, AI inpainting). The on-device nudity filter needs no extra — accept the NudeNet model in Settings → Models to turn it on.
 - **Read the architecture** — `docs/adr/` captures the load-bearing decisions; `docs/API.md` covers the HTTP surface for anyone integrating against the local server.
 - **Contribute** — `CONTRIBUTING.md` for the workflow, `docs/plugins.md` for the registered extension points.

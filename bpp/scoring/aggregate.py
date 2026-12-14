@@ -342,16 +342,18 @@ def process_one(args: tuple) -> dict[str, Any] | None:
         face_confidence = _DEFAULT_FACE_CONF
         model_toggles = {}
         config = {}
+    from bpp.scoring import score_cache_license as licenses
     from bpp.scoring.model_base import ModelIntegrityError
 
     try:
         fp, size, mtime = _cache_key(filepath)
         cached = _get_cached(db_path, fp, size, mtime)
-        if cached:
+        if cached and not licenses.license_stale(cached):
             cached, upgraded = upgrade_cached_result(cached, filepath)
             if upgraded:  # dated before v45: keep the corrected date cached
                 _save_cached(db_path, fp, size, mtime, cached)
             return cached
+        refused = licenses.blocked_scoring_models()  # before scoring: what this result lacks
         if media_kind_from_path(filepath) is MediaKind.VIDEO:
             result = analyze_single_video(
                 filepath,
@@ -369,7 +371,7 @@ def process_one(args: tuple) -> dict[str, Any] | None:
                 config=config,
             )
         if result:
-            _save_cached(db_path, fp, size, mtime, result)
+            _save_cached(db_path, fp, size, mtime, licenses.with_license_stamp(result, refused))
         return result
     except ModelIntegrityError:
         # Model integrity failures (tampered/corrupt SHA mismatch)

@@ -30,10 +30,15 @@ scan root (the root itself is always scanned):
 3. **The app's cache folders, anywhere.** ``cache/web_thumbs``,
    ``cache/face_crops`` and ``cache/pet_crops`` hold the app's own
    thumbnails and crops, even in a library copied without its database.
-4. **The app's folders at the scan root.** ``cache``, ``data``, ``logs``,
-   ``web_thumbs``, ``face_crops`` are skipped when they sit directly in
-   the scanned folder (scanning a library root reads only ``photos``).
-   Deeper down, a folder named ``data`` or ``cache`` is the user's own.
+4. **The app's folders at the scan root.** ``logs``, ``web_thumbs`` and
+   ``face_crops`` are skipped when they sit directly in the scanned
+   folder. So is a ``cache`` there that holds the app's thumbnail or
+   crop folders, and a ``data`` there when the scanned folder is laid
+   out as a library (``data/photopicker.db``, or ``photos`` beside such
+   a ``cache``, as in a library copied without its database). Scanning a
+   library root so reads only ``photos``. A ``data`` or ``cache`` folder
+   of the user's own is read, at any depth, even one holding an older
+   setup's ``analysis_cache.db`` or ``analysis.json``.
 5. **Photo and media app libraries, on every system.** Folders ending in
    ``.photoslibrary``, ``.photolibrary``, ``.migratedphotolibrary``,
    ``.aplibrary``, ``.lrdata``, ``.imovielibrary`` or ``.fcpbundle``
@@ -82,7 +87,7 @@ EXPORT_SUBDIRS = frozenset({"selected", "thumbnails"})
 _KEPT_STAGING = re.compile(r"^selected-\d{8}-\d{6}$")
 
 #: Rule 4: the app's folders, skipped only directly under the scan root.
-ROOT_ONLY_DIRS = frozenset({"cache", "data", "logs", "web_thumbs", "face_crops"})
+ROOT_ONLY_DIRS = frozenset({"logs", "web_thumbs", "face_crops"})
 
 #: Rule 3: the app's cache folders, skipped at any depth under a ``cache`` folder.
 CACHE_SUBDIRS = frozenset({"web_thumbs", "face_crops", "pet_crops"})
@@ -152,6 +157,22 @@ def is_bpp_library(path: str) -> bool:
     return os.path.isfile(os.path.join(path, LIBRARY_MARKER))
 
 
+def _is_app_cache(path: str) -> bool:
+    """True when ``path`` (a ``cache`` folder) holds the app's thumbnail
+    or crop folders (rule 4)."""
+    return any(os.path.isdir(os.path.join(path, d)) for d in CACHE_SUBDIRS)
+
+
+def _is_library_shaped(root: str) -> bool:
+    """True when the scan root is laid out as a library (rule 4): it has
+    the library marker, or ``photos`` beside the app's ``cache``."""
+    if is_bpp_library(root):
+        return True
+    return os.path.isdir(os.path.join(root, "photos")) and _is_app_cache(
+        os.path.join(root, "cache")
+    )
+
+
 def _is_real_bundle(path: str) -> bool:
     return any(os.path.isfile(os.path.join(path, p)) for p in _BUNDLE_PLISTS)
 
@@ -185,11 +206,15 @@ class ScanPruner:
             return "system"
         if at_root and name in ROOT_ONLY_DIRS:
             return "app folder"
+        full = os.path.join(dirpath, name)
+        if at_root and name == "cache" and _is_app_cache(full):
+            return "app folder"
+        if at_root and name == "data" and _is_library_shaped(dirpath):
+            return "app folder"
         if name in CACHE_SUBDIRS and os.path.basename(dirpath) == "cache":
             return "app cache"
         if _ext(name) in MEDIA_LIBRARY_PACKAGES:
             return "package"
-        full = os.path.join(dirpath, name)
         if _ext(name) in APP_BUNDLES and _is_macos() and _is_real_bundle(full):
             return "app bundle"
         if (name in EXPORT_SUBDIRS or _KEPT_STAGING.match(name)) and _is_export_folder(dirpath):
