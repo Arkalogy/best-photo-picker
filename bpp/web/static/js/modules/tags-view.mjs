@@ -10,13 +10,13 @@
  *
  * Card grid clones the Groups view pattern (#tags-view container,
  * .people-grid layout); the photo grid is the shared virtual grid
- * (vgrid.setItems), as the Memories and calendar views use it.
+ * (vgrid.setItems), as the calendar views use it.
  */
 
 import { apiFetch, thumbUrl } from "./api-client.mjs";
 import { appConfirm, appPrompt } from "./dialogs.mjs";
 import { menuClosed, menuOpened, wireMenuActions } from "./menu-a11y.mjs";
-import { renderGridFromItems } from "./memories.mjs";
+import { renderGridFromItems } from "./grid-items.mjs";
 import { fetchAllPages } from "./paging.mjs";
 import { esc, escapeAttr, escVal } from "./text-format.mjs";
 import { toast, toastError } from "./toast.mjs";

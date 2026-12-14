@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Best Photo Picker</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a84ff'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='-apple-system,system-ui,sans-serif' font-size='13' font-weight='800' fill='white' letter-spacing='-0.5'%3EBPP%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="/static/img/logo.svg">
 <!-- iOS PWA: "Add to Home Screen" support. apple-touch-icon shows
      in the home-screen tile; apple-mobile-web-app-* settings make the
      launched app full-screen with the dark status bar. Android +
@@ -52,7 +52,7 @@
 <aside class="sidebar">
   <div class="sidebar-header">
     <a class="app-logo" data-action="switchToLibrary" title="Go to library">
-      <div class="logo-mark"><span>BPP</span></div>
+      <img class="logo-mark" src="/static/img/logo.svg" width="28" height="28" alt="">
       <div class="logo-text">Best Photo Picker</div>
     </a>
     <div class="sidebar-library-btn" data-action="showLibraryPicker" title="Switch library">
@@ -74,7 +74,6 @@
   </nav>
 
   <div id="on-this-day" class="hidden"></div>
-  <div id="memories-nav" class="hidden"></div>
 
   <div class="sidebar-footer">
     <div class="lib-stats" id="lib-stats"></div>
@@ -524,7 +523,7 @@
       {% endif %}
       <button class="btn-primary modal-action-btn-import" id="btn-modal-import" data-action="startImportFromModal" disabled>Import</button>
     </div>
-    <p class="modal-hint">After import, photos are scored on sharpness, lighting, faces, and composition. This may take a few minutes for large folders.</p>
+    <p class="modal-hint">After import, photos are scored on sharpness and lighting. Faces and composition are scored too once you've accepted the model licenses (Re-analyze asks). This may take a few minutes for large folders.</p>
     <div class="modal-center-row">
       <button class="modal-btn modal-btn-secondary modal-cancel-btn" data-action="hideImportModal">Cancel</button>
     </div>
@@ -1155,7 +1154,6 @@
   import * as nudges from "/static/js/modules/nudges.mjs";
   import * as timeline from "/static/js/modules/timeline.mjs";
   import * as presets from "/static/js/modules/presets.mjs";
-  import * as memories from "/static/js/modules/memories.mjs";
   import * as onThisDay from "/static/js/modules/on-this-day.mjs";
   import * as wizard from "/static/js/modules/wizard.mjs";
   import * as importWorker from "/static/js/modules/import-worker.mjs";
@@ -1244,7 +1242,7 @@
     window,
     stateModule, dateFormat, textFormat, formatHelpers, scoreFormat,
     apiClient, bootProof, viewGuard, toastModule, theme, settingsClient, dialogs, modal,
-    updateChecker, nudges, timeline, presets, memories, onThisDay, wizard,
+    updateChecker, nudges, timeline, presets, onThisDay, wizard,
     importWorker, clipModule, activityLog, groupsModule, mapModule,
     libraryModule, batchRename, onboarding, tagsModule, tagsViewModule, editorRedeye,
     dupeReview, inspector, slideshow, tourModule, facesModule, toolbarModule,

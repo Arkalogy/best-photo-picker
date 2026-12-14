@@ -82,6 +82,15 @@ const RULES = [
   { re: /^CLIP Phase/i, hide: true },
   { re: /^CLIP model not available/i, hide: true },
 
+  // ── Photo dates: the one-time re-date of older libraries (ARK-1048) ──
+  {
+    re: /^Corrected the taken date of (\d+) photo\(s\)/i,
+    text: (m) =>
+      Number(m[1]) === 1
+        ? "Fixed the date on 1 photo to when it was taken"
+        : `Fixed the date on ${fmtNum(m[1])} photos to when they were taken`,
+  },
+
   // ── Selection ─────────────────────────────────────────────────────────
   {
     re: /^Selection: (\d+)\/\d+ chosen/i,

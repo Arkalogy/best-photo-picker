@@ -72,6 +72,55 @@ If you add a feature that reads GPS, query the dedicated columns —
 the partial index makes those queries fast even on libraries with
 millions of photos.
 
+## The date a photo was taken (schema v45)
+
+`photos.date` is the date the photo was taken, read in this order
+(`get_date_with_source()` in `bpp/exif_utils.py`; first usable value wins):
+
+1. `DateTimeOriginal` from the **Exif sub-IFD** (`exif.get_ifd(IFD.Exif)`),
+   then a copy misplaced in IFD0 → `exif_original`
+2. `DateTimeDigitized` (sub-IFD, then IFD0) → `exif_digitized`
+3. IFD0 `DateTime`, the modify date → `exif_modified`
+4. the file's modification time → `file_mtime`
+
+`Image.getexif()` returns IFD0 only; cameras put the capture fields
+(and ISO, aperture, shutter, focal length, lens) in the sub-IFD, and
+editors rewrite IFD0 `DateTime` to the edit or export time. All-zero or
+unparseable values fall through to the next step. Times stay the
+camera's local wall-clock time (no `OffsetTimeOriginal` shift).
+
+`photos.date_source` records which step won. Two more labels: `user`
+(set by hand through `POST /api/v1/photos/<id>/date`) and `legacy` (a
+pre-v45 date the re-date could not prove was machine-made).
+
+Upsert rules (`guard_date()` in `bpp/db/photos_date_source.py`): a write
+with no date keeps the stored date and label; a `user` date is never
+overwritten; a `legacy` date yields only to the camera's own taken date
+(`exif_original` / `exif_digitized`); a file mtime never replaces a date
+already stored (copies and relocations change mtimes); repeating the
+stored date without a label keeps the label.
+
+**Existing libraries** are checked once, in the background on library
+open, after the smart-album refresh (`check_dates_after_phase5()` →
+`redate_on_open()` in `bpp/web/state_init_phases.py` →
+`redate_photos()` in `bpp/db/photos_redate.py`). Each file is opened
+once. A stored date changes only when the file now has an EXIF date and
+the stored one is provably what the old code wrote: its IFD0 read, or
+the file mtime in any time zone (whole 15-minute offsets, same seconds),
+so libraries analyzed elsewhere or in a UTC container are recognized.
+Anything else is kept and labelled; unreadable files wait for the next
+open; missing exposure fields are added to `exif_json` without changing
+stored keys; no row is deleted; a second open reads nothing. Progress
+shows in the status bar ("Checking photo dates N/M", from
+`/api/v1/status.date_check_progress`). When dates moved it re-runs
+near-duplicate and Moment clustering, refreshes smart albums, reloads
+the analysis and writes one line to the activity feed. A build older
+than v45 refuses to open a v45 library (the newer-schema guard in
+`bpp/db/schema_migrate.py`). Analysis-cache entries from before
+v45 get the new date on their next cache hit (`upgrade_cached_result()`
+in `bpp/scoring/date_fields.py`), so a re-analyze can't bring the old
+date back.
+
 ## Live Photo sidecars (schema v33)
 
 Apple Live Photo bundles ship a heic and a mov file together

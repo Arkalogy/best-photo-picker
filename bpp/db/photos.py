@@ -7,6 +7,7 @@ import sqlite3
 from typing import Any
 
 from bpp.constants import ACTIVE_PHOTO_SQL, visible_photo_conditions
+from bpp.db.photos_date_source import guard_date
 from bpp.db.sql_batches import in_batches
 from bpp.media_types import media_flags
 from bpp.scoring.registry import get_score_db_columns
@@ -29,6 +30,7 @@ _ALL_COLUMNS = (
     "date",
     "date_day",
     "date_month",
+    "date_source",  # v45; protected values survive upserts (photos_date_source)
     *_SCORE_COLUMNS,
     "phash",
     "ahash",
@@ -118,6 +120,7 @@ def upsert_photo(conn: sqlite3.Connection, photo: dict[str, Any]) -> int:
         "date": photo.get("date"),
         "date_day": photo.get("date_day"),
         "date_month": photo.get("date_month"),
+        "date_source": photo.get("date_source"),
     }
     for col in _SCORE_COLUMNS:
         values[col] = photo.get(col)
@@ -157,7 +160,7 @@ def upsert_photo(conn: sqlite3.Connection, photo: dict[str, Any]) -> int:
 
     cols = list(values.keys())
     placeholders = ", ".join(["?"] * len(cols))
-    updates = ", ".join(f"{c}=excluded.{c}" for c in cols if c != "filepath")
+    updates = ", ".join(guard_date(c, f"{c}=excluded.{c}") for c in cols if c != "filepath")
 
     conn.execute(
         f"INSERT INTO photos ({', '.join(cols)}) VALUES ({placeholders})"
@@ -336,10 +339,11 @@ def bulk_upsert_photos(conn: sqlite3.Connection, photos: list[dict[str, Any]]) -
     _KEEP_WHEN_ABSENT = {"sha256", "import_batch"}
     _PRESERVE_ON_UPDATE = _PRESERVE_ON_UPDATE | {"original_filename"}
     updates = ", ".join(
-        (
+        guard_date(
+            c,
             f"{c}=COALESCE(excluded.{c}, photos.{c})"
             if c in _KEEP_WHEN_ABSENT
-            else f"{c}=excluded.{c}"
+            else f"{c}=excluded.{c}",
         )
         for c in cols
         if c != "filepath" and c not in _PRESERVE_ON_UPDATE
@@ -372,6 +376,7 @@ def bulk_upsert_photos(conn: sqlite3.Connection, photos: list[dict[str, Any]]) -
             "date": photo.get("date"),
             "date_day": photo.get("date_day"),
             "date_month": photo.get("date_month"),
+            "date_source": photo.get("date_source"),
         }
         for col in _SCORE_COLUMNS:
             values[col] = photo.get(col)
@@ -420,15 +425,6 @@ def bulk_upsert_photos(conn: sqlite3.Connection, photos: list[dict[str, Any]]) -
     retry_io(_do_write, label="bulk_upsert_photos")
     log.info("Bulk upserted %d photos", len(rows))
     return len(rows)
-
-
-def sample_random_photos(conn: sqlite3.Connection, count: int = 100) -> list[str]:
-    """Return up to `count` random non-missing photo filepaths for spot-checking."""
-    rows = conn.execute(
-        "SELECT filepath FROM photos WHERE missing=0 ORDER BY RANDOM() LIMIT ?",
-        (count,),
-    ).fetchall()
-    return [r[0] for r in rows]
 
 
 def get_photo_count(conn: sqlite3.Connection, include_missing: bool = False) -> int:
@@ -489,6 +485,7 @@ from bpp.db.photos_missing import (  # noqa: E402, F401
     check_missing,
     mark_missing,
     relocate_missing,
+    sample_random_photos,
     scan_missing,
 )
 from bpp.db.photos_updates import (  # noqa: E402, F401

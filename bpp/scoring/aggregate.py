@@ -36,10 +36,11 @@ except ImportError:
     pass
 
 from bpp.db.connection import get_db
-from bpp.exif_utils import extract_exif_metadata, get_date
+from bpp.exif_utils import extract_exif_metadata
 from bpp.scoring.aggregate_video import analyze_single_video
 from bpp.scoring.blur import score_blur_raw
 from bpp.scoring.composition import score_composition
+from bpp.scoring.date_fields import date_fields, upgrade_cached_result
 from bpp.scoring.exposure import score_exposure
 from bpp.scoring.face import detect_faces, score_face
 from bpp.scoring.skin import score_skin_exposure
@@ -251,15 +252,11 @@ def analyze_single_image(
     )
     comp = score_composition(img, faces, model_toggles=mt)
 
-    dt = get_date(filepath)
-
     skin = score_skin_exposure(img)
 
     result = {
         "filepath": filepath,
-        "date": dt.isoformat(),
-        "date_day": dt.strftime("%Y-%m-%d"),
-        "date_month": dt.strftime("%Y-%m"),
+        **date_fields(filepath),
         "blur_raw": blur_raw,
         "exposure_score": exposure,
         "face_score": face_result["face_score"],
@@ -345,13 +342,18 @@ def process_one(args: tuple) -> dict[str, Any] | None:
         face_confidence = _DEFAULT_FACE_CONF
         model_toggles = {}
         config = {}
+    from bpp.scoring import score_cache_license as licenses
     from bpp.scoring.model_base import ModelIntegrityError
 
     try:
         fp, size, mtime = _cache_key(filepath)
         cached = _get_cached(db_path, fp, size, mtime)
-        if cached:
+        if cached and not licenses.license_stale(cached):
+            cached, upgraded = upgrade_cached_result(cached, filepath)
+            if upgraded:  # dated before v45: keep the corrected date cached
+                _save_cached(db_path, fp, size, mtime, cached)
             return cached
+        refused = licenses.blocked_scoring_models()  # before scoring: what this result lacks
         if media_kind_from_path(filepath) is MediaKind.VIDEO:
             result = analyze_single_video(
                 filepath,
@@ -369,7 +371,7 @@ def process_one(args: tuple) -> dict[str, Any] | None:
                 config=config,
             )
         if result:
-            _save_cached(db_path, fp, size, mtime, result)
+            _save_cached(db_path, fp, size, mtime, licenses.with_license_stamp(result, refused))
         return result
     except ModelIntegrityError:
         # Model integrity failures (tampered/corrupt SHA mismatch)

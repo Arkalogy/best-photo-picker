@@ -74,6 +74,8 @@ EXPECTED_FACES_ROUTES = [
     ("POST", "/api/v1/faces/reassign"),
     ("GET", "/api/v1/groups"),
     ("POST", "/api/v1/clip/extract"),
+    ("GET", "/api/v1/clip/download-consent"),
+    ("POST", "/api/v1/clip/download-consent"),
     ("GET", "/api/v1/clip/progress"),
     ("GET", "/api/v1/dedup/feedback/stats"),
 ]

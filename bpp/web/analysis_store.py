@@ -79,6 +79,11 @@ class AnalysisStore:
     phash_running: bool = False
     phash_done: int = 0
     phash_total: int = 0
+    #: Live progress of the one-time date check (schema v45, phase 5b),
+    #: surfaced via /api/v1/status like the phash backfill.
+    date_check_running: bool = False
+    date_check_done: int = 0
+    date_check_total: int = 0
 
     #: Re-entrancy queue for the derived-recovery pipeline: when an
     #: analyze finishes while a recovery thread is still running, its
@@ -128,6 +133,9 @@ class AnalysisStore:
         self.phash_running = False
         self.phash_done = 0
         self.phash_total = 0
+        self.date_check_running = False
+        self.date_check_done = 0
+        self.date_check_total = 0
         # A failure in the old library says nothing about the new one.
         self.recovery_failed = False
         self.recovery_running = False
@@ -153,6 +161,9 @@ class AnalysisStore:
         self.phash_running = False
         self.phash_done = 0
         self.phash_total = 0
+        self.date_check_running = False
+        self.date_check_done = 0
+        self.date_check_total = 0
         self.recovery_failed = False
 
     def _threads(self) -> list[tuple[str, threading.Thread | None]]:

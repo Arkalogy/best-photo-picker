@@ -6,6 +6,65 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-13
+
+### Changed
+- **Libraries opened by 0.3.0 can't go back to 0.2.x.** The library
+  database moves to a new version so the corrected dates stick, and
+  older versions of the app refuse an upgraded library instead of
+  misreading it.
+- **The app's lens logo replaces the "BPP" text badge** in the
+  sidebar, the browser tab and the phone pairing page, matching the
+  Mac app and home-screen icons.
+- **`bpp analyze` and `bpp run` now read subfolders by default**, so a
+  year/month photo folder or a NAS share (the Docker recipe) finds its
+  photos. This changes what existing scripts read, and `--max` now
+  picks from the whole tree. Pass `--no-recursive` to read only the
+  top folder, as before. The working folder, the output folder and
+  earlier runs' outputs are never read as input.
+
+### Removed
+- **Memories.** The app never generated them, so the sidebar's Memories
+  strip never appeared; the feature and its endpoints
+  (`/api/v1/memories`) are gone. Libraries keep their (empty) tables.
+
+### Fixed
+- **Faces count toward the score once you accept the model licenses.**
+  A new install scores its first import before any license is
+  accepted, so without the face, expression and composition models.
+  Those scores were kept after you accepted the licenses, and
+  Re-analyze brought them back unchanged. Now Re-analyze scores those
+  photos again. The Import window, the welcome screen and the README
+  say what runs and what goes online before you've accepted anything.
+- **Smart search asks before its 580 MB download.** Finishing an
+  import started the smart search model downloading from Hugging Face
+  without asking. Now a prompt shows each file, its size and host and
+  what smart search is for, then **Download** or **Skip**. The answer
+  is remembered: Skip turns smart search off (back on in Settings →
+  Models), and Esc just asks again later. The Analyze prompt offers it
+  as an unticked option and its button names what will download and
+  its size. The server refuses the download until it's approved, and
+  search no longer fetches the text model on a first search without
+  it, nor does the Documents album. Installs that already have the
+  model keep working unasked.
+- **Photos are dated by when they were taken, not when they were
+  edited.** Edited or exported photos (Lightroom, Apple Photos) took the
+  edit or export date, and photos with only the camera's "taken" date
+  took the file's copy date, which skewed the 3-per-day limit, month
+  coverage, the calendar, On This Day and burst grouping. Libraries
+  analyzed before are corrected once, in the background, when they
+  open; a date you set by hand is kept. The info panel now shows ISO,
+  aperture, shutter speed, focal length and lens.
+- **Importing the Pictures folder brings in only your photos.** Import
+  and Analyze skip the app's own libraries, thumbnails, face crops
+  and earlier exports, Apple Photos libraries (export from
+  Photos first; picking one as the source now says so), other media
+  app libraries, app bundles on a Mac, hidden files and folders,
+  system and NAS folders such as `@eaDir` or `$Recycle.Bin`, and
+  `~/Library` when the home folder is picked. With links followed, a
+  link loop no longer repeats photos. The rules are listed in the
+  README under "What Import skips".
+
 ## [0.2.5] — 2026-11-18
 
 ### Fixed
@@ -709,7 +768,9 @@ External calls are limited to documented features:
   desktop wrapper currently builds only the macOS bundle.
 - Python 3.11 only (CI tests this version; 3.12+ is unvalidated).
 
-[Unreleased]: https://github.com/Arkalogy/best-photo-picker/compare/v0.2.4...HEAD
+[Unreleased]: https://github.com/Arkalogy/best-photo-picker/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.3.0
+[0.2.5]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.2.5
 [0.2.4]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.2.4
 [0.2.3]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.2.3
 [0.2.2]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.2.2

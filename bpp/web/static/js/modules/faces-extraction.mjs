@@ -9,6 +9,7 @@
 
 import { apiFetch, authEventSource } from "./api-client.mjs";
 import { startClipExtraction } from "./clip.mjs";
+import { ensureClipConsent, isSmartSearchFile } from "./clip-consent.mjs";
 import { parseSSE } from "./format-helpers.mjs";
 import { getSetting } from "./settings-client.mjs";
 import { escapeAttr } from "./text-format.mjs";
@@ -18,7 +19,12 @@ import { loadFaceClusters } from "./faces.mjs";
 
 /**
  * Kick off CLIP extraction if the user has it enabled and it's available.
- * Used by analysis.js after analyze completes.
+ * Used after an analysis or an import completes.
+ *
+ * The model is about 600 MB: when it isn't on disk yet and the owner
+ * hasn't said yes, ask first (size, hosts, what it's for). "Skip" is
+ * remembered (smart search turns off), so the next import doesn't ask
+ * again.
  *
  * @returns {Promise<boolean>} true if extraction was started
  */
@@ -28,6 +34,7 @@ export async function _maybeStartClip() {
     if (clipToggle === "false" || clipToggle === "0") return false;
     const st = await apiFetch("/api/v1/status");
     if ((st.clip_available || st.clip_installable) && !st.clip_ready && !st.clip_extracting) {
+      if (!(await ensureClipConsent({ remember: true }))) return false;
       startClipExtraction();
       return true;
     }
@@ -50,9 +57,10 @@ export async function startFaceExtraction() {
   // network call goes out.
   try {
     const data = await apiFetch("/api/v1/models/pending");
-    const pending = (data && data.models) || [];
+    // Smart search isn't part of face extraction: it has its own prompt.
+    const pending = ((data && data.models) || []).filter((m) => !isSmartSearchFile(m));
     if (pending.length > 0) {
-      const totalMb = data.total_mb || 0;
+      const totalMb = pending.reduce((sum, m) => sum + (m.size_mb || 0), 0);
       const totalLabel =
         totalMb >= 100 ? `${Math.round(totalMb)} MB` : `${totalMb.toFixed(1)} MB`;
       const rows = pending

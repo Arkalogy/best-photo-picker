@@ -12,7 +12,7 @@ about CLIP similarity feedback, not face clusters.
 
 from __future__ import annotations
 
-from flask import Blueprint, Response, jsonify
+from flask import Blueprint, Response, jsonify, request
 
 from bpp.config import cfg_get
 from bpp.db.clip import compute_adaptive_threshold, get_dedup_feedback
@@ -20,6 +20,7 @@ from bpp.errors import ConflictError, FeatureUnavailableError, NotFoundError
 from bpp.scoring.clip_embed import is_available as clip_is_available
 from bpp.scoring.install_hold import refuse_if_held
 from bpp.utils.logging import get_logger
+from bpp.web import clip_consent
 from bpp.web.base_worker import raise_if_blocked
 from bpp.web.bp_install import no_install_during
 from bpp.web.share import requires_local_app
@@ -36,8 +37,10 @@ bp = Blueprint("clip", __name__)
 def api_clip_extract() -> tuple[Response, int]:
     """Start the CLIP embedding worker over the current analysis set.
 
-    Lazily downloads the CLIP model on first call. Returns 409 if a
-    CLIP extraction is already in progress."""
+    Downloads the CLIP model on first call, but only once the owner has
+    approved that download (409 ``consent_needed`` until then; see
+    :mod:`bpp.web.clip_consent`). Returns 409 if a CLIP extraction is
+    already in progress."""
     ctx = get_ctx()
     analysis = ctx.load_analysis_if_needed()
     if analysis is None:
@@ -50,6 +53,8 @@ def api_clip_extract() -> tuple[Response, int]:
         # Would the indexing be allowed to start (no install waiting for a
         # restart)? Asked before the (maybe long) model download.
         raise_if_blocked(ctx.clip_worker)
+        # Never fetch ~600 MB the owner hasn't approved.
+        clip_consent.require_download_consent(ctx.get_conn())
         if not clip_is_available():
             try:
                 from bpp.scoring.clip_embed import ensure_model
@@ -70,6 +75,28 @@ def api_clip_extract() -> tuple[Response, int]:
     if not started:
         raise ConflictError("CLIP extraction already in progress")
     return jsonify({"status": "started"}), 202
+
+
+@bp.get("/api/v1/clip/download-consent")
+def api_clip_download_consent_get() -> tuple[Response, int]:
+    """What the smart search download prompt shows: the files still to
+    download (name, size, host), their total, the owner's stored answer
+    and whether the Smart search switch is on."""
+    ctx = get_ctx()
+    return jsonify(clip_consent.consent_state(ctx.get_conn(), ctx.config)), 200
+
+
+@bp.post("/api/v1/clip/download-consent")
+@requires_local_app
+def api_clip_download_consent_post() -> tuple[Response, int]:
+    """Owner-only: store the answer to the smart search download prompt.
+    ``{"choice": "download"}`` allows the download; ``{"choice": "skip"}``
+    declines it and turns the Smart search switch off."""
+    data = request.get_json(silent=True) or {}
+    ctx = get_ctx()
+    conn = ctx.get_conn()
+    clip_consent.record_choice(conn, data.get("choice", ""))
+    return jsonify(clip_consent.consent_state(conn, ctx.config)), 200
 
 
 @bp.get("/api/v1/clip/progress")

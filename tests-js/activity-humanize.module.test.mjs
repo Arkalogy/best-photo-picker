@@ -56,6 +56,28 @@ describe("humanizeActivity — friendly milestones", () => {
     ).toBe("Flagged 1 photo as possibly sensitive — review in the Sensitive album");
   });
 
+  test("date check corrections -> plain count", () => {
+    expect(
+      humanizeActivity(e("Corrected the taken date of 400 photo(s) from their camera data"))?.text
+    ).toBe("Fixed the date on 400 photos to when they were taken");
+  });
+
+  test("single date correction -> singular phrasing", () => {
+    expect(
+      humanizeActivity(e("Corrected the taken date of 1 photo(s) from their camera data"))?.text
+    ).toBe("Fixed the date on 1 photo to when it was taken");
+  });
+
+  test("date check tally stays in the technical log", () => {
+    expect(
+      humanizeActivity(
+        e(
+          "Date check: 5 checked, 4 corrected, 1 unchanged, 0 kept as set, 0 unreadable for now, 2 with new camera details"
+        )
+      )
+    ).toBeNull();
+  });
+
   test("selection -> 'Selected your N best photos'", () => {
     expect(
       humanizeActivity(e("Selection: 47/47 chosen from 3341 candidates (47 months covered)"))?.text

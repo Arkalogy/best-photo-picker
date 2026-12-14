@@ -195,6 +195,13 @@ class ConflictError(BppError):
     code = "conflict"
 
 
+class ConsentNeededError(ConflictError):
+    """The action would download a model the owner hasn't approved yet
+    (409). The client asks, records the answer, then retries."""
+
+    code = "consent_needed"
+
+
 class PayloadTooLargeError(BppError):
     """The request body or the full form of a request is over its cap
     (HTTP 413). A subclass names the way out when there is one."""

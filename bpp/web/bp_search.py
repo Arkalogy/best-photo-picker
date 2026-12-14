@@ -200,13 +200,19 @@ def _search_tags(conn, ctx, q_lower: str) -> list[dict]:
 
 def _semantic_search(conn, ctx, query: str) -> list[dict]:
     """Run CLIP text-to-image semantic search."""
-    text_emb = compute_text_embedding(query)
-    if text_emb is None:
-        return []
-
-    # Load CLIP embeddings (photo_id -> embedding)
+    # Load CLIP embeddings (photo_id -> embedding). Nothing indexed: no
+    # need for the text model (loading it would fetch it if missing).
     embeddings = ctx.load_clip_embeddings()
     if not embeddings:
+        return []
+    # A missing text model downloads only with the owner's yes.
+    from bpp.web.clip_consent import download_allowed
+
+    if not download_allowed(conn):
+        return []
+
+    text_emb = compute_text_embedding(query)
+    if text_emb is None:
         return []
 
     # Use pre-computed stacked matrix from cache (avoids ~200MB alloc per request)

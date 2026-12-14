@@ -123,6 +123,10 @@ def api_models_redownload() -> tuple[Response, int]:
         ) from e
     # Gate refusals (status / license / unmapped licensed file) raised
     # above already carry a specific user_message and return at once.
+    # The owner clicked Download: for a smart search file that's their yes.
+    from bpp.web.clip_consent import record_explicit_download
+
+    record_explicit_download(get_ctx().get_conn(), legal_id)
     # The fetch itself can take minutes, so it runs as a background job;
     # the picker polls /api/v1/models/download-jobs/<job> for progress.
     from bpp.web import model_download_jobs

@@ -13,7 +13,7 @@ def test_a_users_own_data_folder_deeper_in_a_source_is_scanned(tmp_path):
 
     (tmp_path / "2024" / "data").mkdir(parents=True)
     (tmp_path / "2024" / "data" / "trip.jpg").write_bytes(b"x")
-    (tmp_path / "cache").mkdir()
+    (tmp_path / "cache" / "web_thumbs").mkdir(parents=True)  # the app's cache
     (tmp_path / "cache" / "junk.jpg").write_bytes(b"x")
     found = scan_images(str(tmp_path), recursive=True, extensions=["jpg"])
     assert found == [str(tmp_path / "2024" / "data" / "trip.jpg")]

@@ -49,6 +49,11 @@ def _add_analyze(sub: argparse._SubParsersAction) -> None:
     p_analyze.add_argument("--out", required=True, help="Working directory for cache/results")
     p_analyze.add_argument("--config", help="Path to YAML config file")
     p_analyze.add_argument("--max", type=int, default=0, help="Max images to process (0=all)")
+    p_analyze.add_argument(
+        "--no-recursive",
+        action="store_true",
+        help="Read only the top of --input, not its subfolders (subfolders are read by default)",
+    )
     p_analyze.add_argument("--workers", type=int, default=0, help="Parallel workers (0=auto)")
     p_analyze.add_argument("--debug", action="store_true", help="Enable debug logging")
     p_analyze.add_argument("--dry-run", action="store_true", help="Show what would be done")
@@ -93,6 +98,11 @@ def _add_run(sub: argparse._SubParsersAction) -> None:
     p_run.add_argument("--out", required=True, help="Output directory for selected photos")
     p_run.add_argument("--config", help="Path to YAML config file")
     p_run.add_argument("--max", type=int, default=0, help="Max images to process (0=all)")
+    p_run.add_argument(
+        "--no-recursive",
+        action="store_true",
+        help="Read only the top of --input, not its subfolders (subfolders are read by default)",
+    )
     p_run.add_argument("--workers", type=int, default=0, help="Parallel workers (0=auto)")
     p_run.add_argument("--gallery", action="store_true", help="Generate HTML gallery")
     p_run.add_argument("--debug", action="store_true", help="Enable debug logging")

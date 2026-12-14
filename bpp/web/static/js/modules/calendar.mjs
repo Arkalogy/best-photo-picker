@@ -17,7 +17,7 @@ import { apiFetch } from "./api-client.mjs";
 import { viewFetch } from "./view-guard.mjs";
 import { fetchAllPages } from "./paging.mjs";
 import { MONTHS_FULL } from "./date-format.mjs";
-import { renderGridFromItems } from "./memories.mjs";
+import { renderGridFromItems } from "./grid-items.mjs";
 import { toast, toastError } from "./toast.mjs";
 import { escVal } from "./text-format.mjs";
 

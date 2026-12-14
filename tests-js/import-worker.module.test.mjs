@@ -187,3 +187,37 @@ describe("listenImportProgress — status/warning are not silent", () => {
     expect(lastToast()?.textContent).toContain("fallback detectors");
   });
 });
+
+describe("listenImportProgress — on done, one prompt at a time", () => {
+  /** @type {any} */
+  const win = window;
+  afterEach(() => {
+    for (const k of ["startFaceExtraction", "_maybeStartClip", "faceRecognitionAvailable"]) {
+      delete win[k];
+    }
+  });
+
+  // The smart search prompt must not replace the face prompt.
+  test("the smart search step waits for the face extraction prompt's answer", async () => {
+    /** @type {(v?: unknown) => void} */
+    let answerFaces = () => {};
+    win.faceRecognitionAvailable = true;
+    win.startFaceExtraction = vi.fn(() => new Promise((r) => (answerFaces = r)));
+    win._maybeStartClip = vi.fn(async () => false);
+    listenImportProgress();
+    h.es.onmessage({ data: JSON.stringify({ type: "done", analyzed: 3 }) });
+    await Promise.resolve();
+    expect(win.startFaceExtraction).toHaveBeenCalled();
+    expect(win._maybeStartClip).not.toHaveBeenCalled();
+    answerFaces();
+    await vi.waitFor(() => expect(win._maybeStartClip).toHaveBeenCalledTimes(1));
+  });
+
+  test("without face recognition the smart search step runs at once", async () => {
+    win.faceRecognitionAvailable = false;
+    win._maybeStartClip = vi.fn(async () => false);
+    listenImportProgress();
+    h.es.onmessage({ data: JSON.stringify({ type: "done", analyzed: 3 }) });
+    await vi.waitFor(() => expect(win._maybeStartClip).toHaveBeenCalledTimes(1));
+  });
+});

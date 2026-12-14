@@ -177,7 +177,13 @@ def _import_into(
         filter_sidecar_paths,
     )
 
-    images = scan_images(source_dir, extensions=extensions, recursive=True)
+    # The library being imported into is never a source (when the user
+    # imports ~/Pictures and the library is ~/Pictures/BestPhotoPicker):
+    # skipped by path, so even a library without its database yet is.
+    library_root = os.path.dirname(os.path.dirname(batch_dir))
+    images = scan_images(
+        source_dir, extensions=extensions, recursive=True, skip_paths=[library_root]
+    )
 
     if not import_live_photo_sidecars:
         images, skipped_sidecars = filter_sidecar_paths(images)

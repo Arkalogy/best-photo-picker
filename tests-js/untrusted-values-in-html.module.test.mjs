@@ -11,9 +11,9 @@ import { thumbUrl } from "../bpp/web/static/js/modules/api-client.mjs";
 import { renderCalendarGrid } from "../bpp/web/static/js/modules/calendar-render.mjs";
 import { _renderFoldOut } from "../bpp/web/static/js/modules/editor-rendering.mjs";
 import { updateLightboxTrim } from "../bpp/web/static/js/modules/lightbox-info.mjs";
-import { _setMemoriesList, renderMemoriesSidebar } from "../bpp/web/static/js/modules/memories.mjs";
 import { updatePersonAlbumBar } from "../bpp/web/static/js/modules/people-album-bar.mjs";
 import { renderCardHTML } from "../bpp/web/static/js/modules/photos-card.mjs";
+import { _setOnThisDayData, renderOnThisDay } from "../bpp/web/static/js/modules/on-this-day.mjs";
 import { _setTimelineFilter, buildTimeline } from "../bpp/web/static/js/modules/timeline.mjs";
 
 /** Breaks out of a double-quoted attribute and adds an element. */
@@ -73,13 +73,25 @@ describe("a library value never becomes an element", () => {
     expect(planted()).toBeNull();
   });
 
-  test("memories: hero hash and photo count", () => {
-    document.body.innerHTML = '<div id="memories-nav" class="hidden"></div>';
-    _setMemoriesList(
-      /** @type {any} */ ([{ id: ATTR, title: "t", photo_count: TEXT, hero_hash: URL }])
+  test("on this day: year, counts and thumbnail hashes", () => {
+    document.body.innerHTML = '<div id="on-this-day" class="hidden"></div>';
+    _setOnThisDayData(
+      /** @type {any} */ ({
+        month: 6,
+        day: 15,
+        years: [
+          {
+            year: ATTR,
+            years_ago: TEXT,
+            count: TEXT,
+            hero_hash: URL,
+            photos: [{ hash: URL }, { hash: URL }, { hash: URL }],
+          },
+        ],
+      })
     );
-    renderMemoriesSidebar();
-    expect(document.querySelectorAll(".memory-card").length).toBe(1);
+    renderOnThisDay();
+    expect(document.querySelectorAll(".otd-card").length).toBe(1);
     expect(planted()).toBeNull();
   });
 

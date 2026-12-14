@@ -174,6 +174,8 @@ class TestClipIntegrityInAnalyzeWorker:
             raise ModelIntegrityError("test: CLIP cache tampered")
 
         monkeypatch.setattr(ce_mod, "ensure_model", _raise_integrity)
+        # Smart search was approved: the phase gets as far as the model.
+        monkeypatch.setattr("bpp.web.clip_consent.download_allowed", lambda conn: True)
         # Also short-circuit the availability check so we reach the
         # ensure_model() call rather than the early return
         monkeypatch.setattr(ce_mod, "is_available", lambda: True)
@@ -210,6 +212,7 @@ class TestClipIntegrityInAnalyzeWorker:
             raise RuntimeError("test: simulated network failure")
 
         monkeypatch.setattr(ce_mod, "ensure_model", _raise_runtime)
+        monkeypatch.setattr("bpp.web.clip_consent.download_allowed", lambda conn: True)
         monkeypatch.setattr(ce_mod, "is_available", lambda: True)
 
         emitted: list[dict] = []

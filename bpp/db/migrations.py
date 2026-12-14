@@ -221,6 +221,7 @@ from bpp.db.migrations_recent import (  # noqa: E402
     _migrate_v43,
     _migrate_v44,
 )
+from bpp.db.migrations_v45 import _migrate_v45  # noqa: E402
 
 # Gaps in the version sequence (7, 12, 17, 19, 20, 24) are intentional —
 # either rolled into the surrounding step or never had a schema change
@@ -263,4 +264,5 @@ MIGRATIONS: tuple[tuple[int, MigrationFn], ...] = (
     (42, _migrate_v42),
     (43, _migrate_v43),
     (44, _migrate_v44),
+    (45, _migrate_v45),
 )

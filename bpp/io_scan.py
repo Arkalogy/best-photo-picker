@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import os
 import stat
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 
+from bpp.scan_skip import ScanPruner, unique_real_files
 from bpp.utils.logging import get_logger
 
 log = get_logger(__name__)
@@ -43,11 +44,18 @@ def scan_images(
     max_images: int = 0,
     recursive: bool = False,
     on_progress: Callable[[int, int], None] | None = None,
+    skip_paths: Iterable[str] | None = None,
 ) -> list[str]:
     """Return sorted list of image file paths in input_dir.
 
-    Skips symlinks unless follow_symlinks is True.
-    When recursive is True, walks subdirectories as well.
+    Skips symlinks unless follow_symlinks is True. Hidden files are
+    never returned.
+    When recursive is True, walks subdirectories as well, except the
+    folders the rules in ``bpp/scan_skip.py`` exclude: the app's own
+    libraries and cache folders, Apple Photos and other macOS package
+    folders, hidden and system folders. ``skip_paths`` names more
+    folders to leave out (the library being imported into, a CLI
+    working folder); one at or above ``input_dir`` has no effect.
 
     ``on_progress(scanned_so_far, matched_so_far)`` is invoked
     every ~500 files inspected during recursive walks so callers can
@@ -66,9 +74,6 @@ def scan_images(
     ext_set = {"." + e.lower().lstrip(".") for e in extensions}
     found: list[str] = []
 
-    # Skip internal directories created by bpp
-    _SKIP_DIRS = {"web_thumbs", "face_crops", ".thumbnails", "__pycache__", "data", "cache", "logs"}
-
     if recursive:
         try:
             walker = os.walk(input_dir, followlinks=follow_symlinks)
@@ -76,19 +81,11 @@ def scan_images(
             log.warning("Failed to scan %s: %s", input_dir, e)
             return []
         scanned = 0
-        root = os.path.normpath(input_dir)
+        pruner = ScanPruner(input_dir, skip_paths, follow_symlinks)
         for dirpath, dirnames, filenames in walker:
-            # Prune bpp's own folders at the scanned root (cache/pet_crops,
-            # data/extracted, ...) so os.walk never descends into them. A
-            # user's own "data" or "cache" folder deeper in an import
-            # source is still a folder of photos.
-            if os.path.normpath(dirpath) == root:
-                dirnames[:] = [d for d in dirnames if d not in _SKIP_DIRS]
-            elif (
-                os.path.basename(dirpath) in _SKIP_DIRS
-                and os.path.dirname(os.path.normpath(dirpath)) == root
-            ):
-                continue
+            # Drop the folders the skip rules exclude so os.walk never
+            # descends into them (see bpp/scan_skip.py).
+            pruner.prune(dirpath, dirnames)
             for name in sorted(filenames):
                 if name.startswith("."):
                     continue  # hidden: OS metadata, editors' and bpp's own temp files
@@ -108,7 +105,8 @@ def scan_images(
                 on_progress(scanned, len(found))
             except Exception:
                 log.debug("scan_images on_progress raised", exc_info=True)
-        found.sort()
+        # With links followed, one path per real file (bpp/scan_skip.py).
+        found = unique_real_files(found) if follow_symlinks else sorted(found)
     else:
         try:
             entries = sorted(os.scandir(input_dir), key=lambda e: e.name)

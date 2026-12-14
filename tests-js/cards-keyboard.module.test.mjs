@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Every browse card (people, pets, groups, memories, on this day) is a
+ * Every browse card (people, pets, groups, on this day) is a
  * button to the keyboard: in the tab order, announced as a button, and
  * activated by Enter or Space through the data-action dispatcher's
  * key-activate path.
@@ -16,7 +16,6 @@ vi.mock("../bpp/web/static/js/modules/people-pair-review.mjs", () => ({
 import { showPeopleView } from "../bpp/web/static/js/modules/people-view.mjs";
 import { showPetsView, _resetPetsState } from "../bpp/web/static/js/modules/pets.mjs";
 import { _setFaceGroups, showGroupsView } from "../bpp/web/static/js/modules/groups.mjs";
-import { _setMemoriesList, renderMemoriesSidebar } from "../bpp/web/static/js/modules/memories.mjs";
 import { _setOnThisDayData, renderOnThisDay } from "../bpp/web/static/js/modules/on-this-day.mjs";
 import { state } from "../bpp/web/static/js/modules/state.mjs";
 
@@ -29,7 +28,6 @@ beforeEach(() => {
     </div>
     <div id="toolbar-title"></div><div id="toolbar-subtitle"></div>
     <div id="person-album-bar"></div><div id="person-photo-selection-bar"></div>
-    <div id="memories-nav" class="hidden"></div>
     <div id="on-this-day" class="hidden"></div>
     <div id="toast-container"></div>`;
   const win = /** @type {any} */ (window);
@@ -90,11 +88,6 @@ describe("browse cards are keyboard buttons", () => {
     _setFaceGroups([{ member_info: [{ name: "A" }, { name: "B" }], photo_count: 2 }]);
     showGroupsView();
     expectButtonCard(".group-card");
-  });
-  test("memories", () => {
-    _setMemoriesList([{ id: 1, title: "Beach", photo_count: 4 }]);
-    renderMemoriesSidebar();
-    expectButtonCard(".memory-card");
   });
   test("on this day", () => {
     _setOnThisDayData(

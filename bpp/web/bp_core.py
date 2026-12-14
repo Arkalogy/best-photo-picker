@@ -351,6 +351,13 @@ def api_status() -> Response:
             "done": ctx.analysis_store.phash_done,
             "total": ctx.analysis_store.phash_total,
         },
+        # The one-time date check of libraries from before v45: "Checking
+        # photo dates N/M" in the status bar, same poller as above.
+        "date_check_progress": {
+            "running": ctx.analysis_store.date_check_running,
+            "done": ctx.analysis_store.date_check_done,
+            "total": ctx.analysis_store.date_check_total,
+        },
     }
     if principal_is_local_app():
         response["workdir"] = wd
@@ -462,9 +469,18 @@ def api_models_pending() -> tuple[Response, int]:
     compute_pending_and_blocked` (pure, unit-tested); this endpoint is a
     thin HTTP wrapper.
     """
+    from bpp.web import clip_consent
     from bpp.web.model_filter import compute_pending_and_blocked
 
     items, blocked = compute_pending_and_blocked()
+    ctx = get_ctx()
+    if not clip_consent.smart_search_on(ctx.config) or clip_consent.download_allowed(
+        ctx.get_conn()
+    ):
+        # Smart search is off (skipped, or switched off): analysis won't
+        # fetch it. Or its answer is already yes (given, or set up
+        # before): nothing to ask. Either way the prompt mustn't offer it.
+        items = [i for i in items if i.get("legal_entry_id") != clip_consent.CLIP_LEGAL_ID]
     free = [i for i in items if not i.get("needs_acceptance")]
     attribution = [i for i in items if i.get("needs_acceptance")]
     return (

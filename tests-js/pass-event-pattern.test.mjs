@@ -20,7 +20,7 @@ vi.mock("../bpp/web/static/js/modules/analysis.mjs", () => ({
   scheduleRecompute: vi.fn(),
 }));
 
-vi.mock("../bpp/web/static/js/modules/memories.mjs", () => ({
+vi.mock("../bpp/web/static/js/modules/grid-items.mjs", () => ({
   renderGridFromItems: vi.fn(),
 }));
 

@@ -23,7 +23,6 @@ import { _doFaceInstall, _promptFaceInstall } from "./analysis-install.mjs";
 export { _doFaceInstall, _promptFaceInstall };
 import { _maybeStartClip, loadFaceClusters, refreshSmartAlbums } from "./faces.mjs";
 import { parseSSE } from "./format-helpers.mjs";
-import { loadMemories } from "./memories.mjs";
 import { loadPresetList } from "./presets.mjs";
 import { removeNudge, showNudge } from "./nudges.mjs";
 import { toast, toastError } from "./toast.mjs";

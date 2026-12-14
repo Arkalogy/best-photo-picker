@@ -19,7 +19,6 @@ import { _resetAnalysisState, updateStatusSummary } from "./analysis.mjs";
 import { syncToolbarK, updateShowPicksChip } from "./toolbar.mjs";
 import { updateDedupStats } from "./clip.mjs";
 import { renderGrid } from "./photos.mjs";
-import { loadMemories } from "./memories.mjs";
 import { switchAlbum } from "./albums-switch.mjs";
 import { getSensitiveMode } from "./sensitive.mjs";
 
@@ -280,7 +279,6 @@ export async function loadPhotosAndRecompute() {
   } else {
     await doRecompute();
   }
-  loadMemories();
 }
 
 /** Test-only: reset internal state. */
