@@ -8,7 +8,7 @@ import {
   reloadSafely,
 } from "../bpp/web/static/js/modules/boot-proof.mjs";
 
-const SECRET = "0123456789abcdef0123456789abcdef";
+const SECRET = "0123456789abcdef0123456789abcdef"; // gitleaks:allow — a fixed test value, not a secret
 
 async function expectedProof(nonce) {
   return bootProof(SECRET, nonce);
