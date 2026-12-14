@@ -29,6 +29,13 @@ this project follows [Semantic Versioning](https://semver.org/).
   (`/api/v1/memories`) are gone. Libraries keep their (empty) tables.
 
 ### Fixed
+- **Faces count toward the score once you accept the model licenses.**
+  A new install scores its first import before any license is
+  accepted, so without the face, expression and composition models.
+  Those scores were kept after you accepted the licenses, and
+  Re-analyze brought them back unchanged. Now Re-analyze scores those
+  photos again. The Import window, the welcome screen and the README
+  say what runs and what goes online before you've accepted anything.
 - **Smart search asks before its 580 MB download.** Finishing an
   import started the smart search model downloading from Hugging Face
   without asking. Now a prompt shows each file, its size and host and

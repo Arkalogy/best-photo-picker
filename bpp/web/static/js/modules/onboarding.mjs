@@ -110,13 +110,15 @@ export function _stepWelcome(body) {
       </button>
     </div>
     <p class="onb-fine-print">
-      Runs entirely on this Mac. No cloud, no account, no tracking.
+      Runs entirely on this computer. No cloud, no account, no tracking.
       <a data-action="_onbToggleFinePrint" id="onb-fineprint-toggle">Details</a>
     </p>
     <p class="onb-fine-print-body" id="onb-fineprint-body" hidden>
-      Best Photo Picker contacts <code>api.github.com</code> once at startup to
-      check for a newer version (version number only, never your
-      library). Disable any time in <strong>Settings → App</strong>.
+      Your photos never leave it. At startup Best Photo Picker checks
+      <code>api.github.com</code> for a newer version (disable any time in
+      <strong>Settings → App</strong>) and <code>arkalogy.github.io</code> for
+      its signed list of models. Models download only after you agree, and
+      map tiles load when a map is on screen.
     </p>
   `;
 }

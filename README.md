@@ -539,7 +539,9 @@ photos; the only one that reveals anything about them is map tiles
   Settings toggle.
 - **Model downloads** (once per model, cached afterwards) — face
   detection, CLIP, etc. In the app, nothing downloads until you
-  approve a prompt that lists each model, its size and its host; the
+  approve a prompt that lists each model, its size and its host. Once
+  you've accepted a model's license, the app fetches that model again
+  without a new prompt if its file is later missing; the
   CLI (`bpp analyze`, `bpp run`) downloads any missing model it needs
   without asking. There is no switch that turns downloads off; to
   stay offline, copy already-downloaded models into the models
