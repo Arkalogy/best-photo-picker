@@ -1,7 +1,8 @@
 """``bpp selfcheck``: load the native libraries the desktop app bundles.
 
 The checks are the list in ``CHECKS``: the base install plus the web,
-HEIC, RAW, faces (MediaPipe, LiteRT, SciPy) and inpainting extras. The
+HEIC, RAW, faces (MediaPipe, LiteRT, SciPy) and inpainting extras, and
+that Python has trusted certificates for https downloads. The
 optional dlib face backend of a pip install is not among them (the app
 leaves it out). It opens no photo library: each check only imports a
 package (or loads the shared library it loads at runtime), exactly as
@@ -65,6 +66,26 @@ def _cryptography() -> None:
     ed25519.Ed25519PrivateKey.generate()  # the model-registry verifier's backend
 
 
+def _certificates() -> None:
+    """Python can verify an https download. The Mac app's server must use
+    a certificate file it was pointed at (the bundle it ships, or the
+    user's own): the place its Python looks by default is the build
+    machine's, which a user's Mac doesn't have."""
+    import ssl
+
+    if getattr(sys, "frozen", False):
+        chosen = os.environ.get("SSL_CERT_FILE") or os.environ.get("SSL_CERT_DIR")
+        if not chosen or not os.path.exists(chosen):
+            raise RuntimeError("the app's server was not pointed at its certificate bundle")
+    paths = ssl.get_default_verify_paths()
+    if paths.cafile or paths.capath:
+        return
+    # No file or folder: Windows keeps them in its own store, which a
+    # default context loads.
+    if not ssl.create_default_context().cert_store_stats()["x509_ca"]:
+        raise RuntimeError("Python finds no trusted certificates; https downloads will fail")
+
+
 def _pillow_heif() -> None:
     from pillow_heif import register_heif_opener
 
@@ -106,6 +127,7 @@ CHECKS: list[tuple[str, str, Callable[[], object]]] = [
     ("OpenCV", "cv2", _opencv),
     ("ONNX Runtime", "onnxruntime", _onnxruntime),
     ("cryptography", "cryptography", _cryptography),
+    ("https certificates", "ssl", _certificates),
     ("Flask", "flask", _import("flask")),
     ("HEIC (pillow-heif)", "pillow_heif", _pillow_heif),
     ("camera RAW (rawpy)", "rawpy", _import("rawpy")),

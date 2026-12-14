@@ -172,3 +172,56 @@ def test_cli_routes_selfcheck(monkeypatch):
     )
     assert cli.main(["selfcheck", "--require-all"]) == 0
     assert seen["args"].require_all is True
+
+
+def test_certificates_check_passes_where_python_has_trusted_certificates(monkeypatch, tmp_path):
+    bundle = tmp_path / "cacert.pem"
+    bundle.write_text("")
+    monkeypatch.setenv("SSL_CERT_FILE", str(bundle))
+    monkeypatch.delattr(sys, "frozen", raising=False)
+    selfcheck._certificates()
+
+
+def test_certificates_check_fails_when_python_finds_none(monkeypatch):
+    import ssl
+
+    none = ssl.DefaultVerifyPaths(None, None, "SSL_CERT_FILE", "x", "SSL_CERT_DIR", "y")
+    monkeypatch.setattr(ssl, "get_default_verify_paths", lambda: none)
+    monkeypatch.delattr(sys, "frozen", raising=False)
+    monkeypatch.setattr(
+        ssl, "create_default_context", lambda: ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    )
+    with pytest.raises(RuntimeError, match="no trusted certificates"):
+        selfcheck._certificates()
+
+
+def test_certificates_check_passes_on_a_system_store_without_a_file(monkeypatch):
+    """Windows: no certificate file or folder, the system store instead."""
+    import ssl
+
+    import certifi
+
+    none = ssl.DefaultVerifyPaths(None, None, "SSL_CERT_FILE", "x", "SSL_CERT_DIR", "y")
+    loaded = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    loaded.load_verify_locations(cafile=certifi.where())
+    monkeypatch.setattr(ssl, "get_default_verify_paths", lambda: none)
+    monkeypatch.setattr(ssl, "create_default_context", lambda: loaded)
+    monkeypatch.delattr(sys, "frozen", raising=False)
+    selfcheck._certificates()
+
+
+def test_the_app_server_must_be_pointed_at_a_certificate_bundle(monkeypatch, tmp_path):
+    """In the Mac app, Python's default place is the build machine's: a
+    Mac that happens to have it (the release runner) must not pass."""
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.delenv("SSL_CERT_FILE", raising=False)
+    monkeypatch.delenv("SSL_CERT_DIR", raising=False)
+    with pytest.raises(RuntimeError, match="certificate bundle"):
+        selfcheck._certificates()
+    monkeypatch.setenv("SSL_CERT_FILE", str(tmp_path / "gone.pem"))
+    with pytest.raises(RuntimeError, match="certificate bundle"):
+        selfcheck._certificates()
+    bundle = tmp_path / "cacert.pem"
+    bundle.write_text("")
+    monkeypatch.setenv("SSL_CERT_FILE", str(bundle))
+    selfcheck._certificates()

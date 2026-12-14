@@ -6,6 +6,17 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.1] — 2026-12-14
+
+### Fixed
+- **The Mac app downloads its models.** Every download failed with
+  "the download site's security certificate couldn't be verified": the
+  app looked for trusted certificates in a folder most Macs don't
+  have. Photos were then scored without faces, and the update check
+  and the model list refresh failed the same way. The app now uses the
+  certificates it ships. This affected 0.3.0 and earlier Mac app
+  releases; pip and Docker installs were not affected.
+
 ## [0.3.0] — 2026-12-13
 
 ### Changed
@@ -768,7 +779,8 @@ External calls are limited to documented features:
   desktop wrapper currently builds only the macOS bundle.
 - Python 3.11 only (CI tests this version; 3.12+ is unvalidated).
 
-[Unreleased]: https://github.com/Arkalogy/best-photo-picker/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Arkalogy/best-photo-picker/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.3.0
 [0.2.5]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.2.5
 [0.2.4]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.2.4
