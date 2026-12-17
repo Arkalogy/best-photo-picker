@@ -9,11 +9,10 @@
 # Build it yourself with `docker build -t bppicker .`.
 #
 # The image installs only pip wheels (no compiler): the web, HEIC and
-# camera-RAW extras plus the wheel-only part of the `faces` extra
-# (mediapipe, ai-edge-litert, scipy), which the pose, expression,
-# segmentation and BlazeFace scorers need. A test keeps that list equal
-# to `faces` in pyproject.toml. Only dlib / face_recognition are left out:
-# they need a compiler, and their bundled landmark model has
+# camera-RAW extras plus the `faces` extra (mediapipe, ai-edge-litert,
+# scipy), which face grouping and the pose, expression, segmentation and
+# BlazeFace scorers need. A test keeps that list equal to `faces` in
+# pyproject.toml. The `dlib` extra is left out: it needs a compiler, and their bundled landmark model has
 # non-commercial training-data terms, so this image does not
 # redistribute it. The default face models (YuNet / SFace) download at
 # first use after the license prompt, exactly as in the app; the only

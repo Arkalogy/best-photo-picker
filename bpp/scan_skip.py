@@ -177,7 +177,7 @@ def _is_real_bundle(path: str) -> bool:
     return any(os.path.isfile(os.path.join(path, p)) for p in _BUNDLE_PLISTS)
 
 
-def _is_export_folder(path: str) -> bool:
+def is_export_folder(path: str) -> bool:
     if os.path.isfile(os.path.join(path, EXPORT_MARKER)):
         return True
     return all(os.path.isfile(os.path.join(path, r)) for r in EXPORT_REPORTS)
@@ -217,7 +217,7 @@ class ScanPruner:
             return "package"
         if _ext(name) in APP_BUNDLES and _is_macos() and _is_real_bundle(full):
             return "app bundle"
-        if (name in EXPORT_SUBDIRS or _KEPT_STAGING.match(name)) and _is_export_folder(dirpath):
+        if (name in EXPORT_SUBDIRS or _KEPT_STAGING.match(name)) and is_export_folder(dirpath):
             return "earlier export"
         if _real(full) in self._skip:
             return "named"

@@ -60,7 +60,7 @@ KNOWN_COPYLEFT: dict[str, tuple[str, str, str]] = {
         "heic",
         "LGPL-3.0 per upstream; only installed with opt-in [heic] extra",
     ),
-    # bppicker[faces]: dlib links OpenBLAS/LAPACK (LGPL transitive via libopenblas)
+    # bppicker[dlib]: dlib links OpenBLAS/LAPACK (LGPL transitive via libopenblas)
     "easydict": (
         "easydict",
         "faces",

@@ -158,6 +158,11 @@ class ImportWorker(BackgroundWorker):
                 }
             )
 
+        def on_compare(done: int, total: int) -> None:
+            self._emit(
+                {"type": "status", "message": f"Comparing Live Photo copies {done}/{total}…"}
+            )
+
         result = import_folder(
             conn=conn,
             source_dir=source_dir,
@@ -167,6 +172,7 @@ class ImportWorker(BackgroundWorker):
             on_progress=on_import_progress,
             import_live_photo_sidecars=import_live_photo_sidecars,
             cancel_check=self._cancelled.is_set,
+            on_compare=on_compare,
         )
 
         self._emit(
@@ -177,6 +183,7 @@ class ImportWorker(BackgroundWorker):
                 "errors": result.errors,
                 "adopted": result.adopted,
                 "cancelled": result.cancelled,
+                "sidecars_skipped": result.sidecars_skipped,
                 "batch_name": result.batch_name,
             }
         )

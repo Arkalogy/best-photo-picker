@@ -259,6 +259,7 @@ export async function doExport() {
   // so rather than let a "metadata removed" export quietly ship some.
   const kept = data.metadata_kept || 0;
   if (kept > 0) msg += ` — ${kept} file${kept !== 1 ? "s" : ""} kept metadata`;
+  msg += newFolderNote(data.outdir);
   if (statusEl) {
     statusEl.innerHTML =
       `<span class="export-result-msg">${esc(msg)}</span>` +
@@ -266,6 +267,15 @@ export async function doExport() {
     statusEl.className = "export-status success";
   }
   _toastExportResult(data, msg);
+}
+
+/**
+ * Names the new folder a repeated export was given ("" for any other).
+ * @param {string | undefined} outdir  where the export went
+ */
+export function newFolderNote(outdir) {
+  const name = String(outdir || "").split(/[\\/]/).pop() || "";
+  return /^export-\d{8}-\d{6}(-\d+)?$/.test(name) ? `, in a new folder: ${name}` : "";
 }
 
 /**

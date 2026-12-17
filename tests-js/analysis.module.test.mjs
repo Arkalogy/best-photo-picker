@@ -136,6 +136,25 @@ describe("startReanalyze", () => {
     expect(bodyHTML).toContain("336 MB");
   });
 
+  test("a license accepted in the consent dialog counts without a page reload", async () => {
+    /** @type {any} */ (window).faceRecognitionAvailable = false; // as the page loaded
+    const calls = /** @type {string[]} */ ([]);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url) => {
+        calls.push(String(url));
+        if (String(url).includes("/api/v1/install/state"))
+          return jsonResp({ restart_pending: [], face_recognition_available: true });
+        if (String(url).includes("/api/v1/library/status"))
+          return jsonResp({ library_path: "/lib" });
+        return jsonResp({});
+      })
+    );
+    await startReanalyze(); // never waits on the "Face grouping is off" prompt
+    expect(document.body.textContent).not.toContain("Face grouping is off");
+    expect(calls.some((u) => u.includes("/api/v1/library/status"))).toBe(true);
+  });
+
   test("aborts analyze when the user declines the consent prompt", async () => {
     const fetchMock = vi.fn(async (url) => {
       if (String(url).includes("/api/v1/models/pending"))

@@ -100,7 +100,7 @@ Plain pip works too:
 ```bash
 python3.11 -m pip install "bppicker[web]"
 
-# Optional: face recognition
+# Optional: people (groups faces; adds expression and pose scoring)
 pip install "bppicker[web,faces]"
 
 # Optional: HEIC support
@@ -559,7 +559,7 @@ photos; the only one that reveals anything about them is map tiles
   Every model file bpp downloads is SHA-256 pinned and verified
   before it's loaded, including the LaMa weights (`big-lama.pt`).
   (The dlib face-recognition weights arrive differently: as the
-  `face_recognition_models` package from PyPI, via `bppicker[faces]`.
+  `face_recognition_models` package from PyPI, via `bppicker[dlib]`.
   The desktop app doesn't include them.)
 - **Runtime dependency installs** (only when you click Install —
   the face-recognition offer before an analysis, or the editor's
@@ -593,7 +593,7 @@ to any server, and soft-delete keeps recoverable copies for 30 days.
 - **Python 3.11** (CI tests this version only — 3.12+ is not validated). On macOS, Homebrew ships 3.14 by default — install 3.11 via `brew install python@3.11` or `pyenv install 3.11`.
 - **Node.js 20+** and npm (for desktop app only)
 - **Rust** (stable, for desktop app only) — install via [rustup.rs](https://rustup.rs)
-- **CMake + C++ compiler** (for dlib face recognition) — macOS: `brew install cmake`
+- **CMake + C++ compiler** (only for the optional `dlib` extra, an older face model) — macOS: `brew install cmake`
 
 ### 1. Python environment
 
@@ -714,7 +714,7 @@ The app automatically detects that file paths have changed (different username, 
 
 ## Troubleshooting
 
-**`dlib` fails to install** — Requires CMake and a C++ compiler. macOS: `brew install cmake`. Ubuntu: `sudo apt install cmake build-essential`.
+**`dlib` fails to install** — Only the optional `bppicker[dlib]` extra needs it; face recognition works without it. It requires CMake and a C++ compiler. macOS: `brew install cmake`. Ubuntu: `sudo apt install cmake build-essential`.
 
 **HEIC photos not recognized** — `pip install "bppicker[heic]"`. Linux may also need `libheif-dev`.
 

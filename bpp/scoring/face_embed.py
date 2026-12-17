@@ -54,11 +54,12 @@ log = get_logger(__name__)
 
 
 def is_available() -> bool:
-    """Check if face embedding extraction is available.
+    """Whether faces can be extracted and grouped into people: SciPy is
+    installed, and SFace (or else face_recognition) can be used."""
+    from bpp.scoring.face_cluster import can_group
 
-    SFace (via OpenCV) is always available.  Falls back to face_recognition
-    if SFace model is missing.
-    """
+    if not can_group():
+        return False
     if _sface_available():
         return True
     from bpp.scoring.face_recognition_loader import load_face_recognition
@@ -469,7 +470,7 @@ register_embedder(
         embed=_embed_not_directly_callable,
         embedding_dim=128,
         registry_id="dlib_face_recognition_resnet_v1",
-        description="face_recognition / dlib fallback (requires bppicker[faces])",
+        description="face_recognition / dlib fallback (requires bppicker[dlib])",
         cluster_threshold=DLIB_CLUSTER_THRESHOLD,
     ),
     builtin=True,

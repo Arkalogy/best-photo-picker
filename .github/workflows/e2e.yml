@@ -73,7 +73,7 @@ jobs:
         run: |
           pip install --upgrade pip "setuptools<82"
           pip install git+https://github.com/ageitgey/face_recognition_models
-          pip install -e ".[dev,web,faces,heic,raw]"
+          pip install -e ".[dev,web,faces,dlib,heic,raw]"
 
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

@@ -137,7 +137,7 @@ license terms:
   Extra: `bppicker[web]` (the web UI)
   https://github.com/pallets/flask/blob/main/LICENSE.txt
 - face_recognition — MIT License
-  Extra: `bppicker[faces]`
+  Extra: `bppicker[dlib]`
   https://github.com/ageitgey/face_recognition/blob/master/LICENSE
   Its dependency face_recognition_models carries dlib's pretrained
   weights. Its PyPI metadata says MIT; the LICENSE file inside the
@@ -161,7 +161,7 @@ license terms:
   Extra: `bppicker[faces]`
   https://github.com/scipy/scipy/blob/main/LICENSE.txt
 - dlib — Boost Software License 1.0
-  Extra: `bppicker[faces]`
+  Extra: `bppicker[dlib]`
   https://github.com/davisking/dlib/blob/master/LICENSE.txt
 - rawpy — MIT (links to LibRaw, which is LGPL-2.1)
   Extra: `bppicker[raw]`

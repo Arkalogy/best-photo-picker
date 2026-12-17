@@ -9,6 +9,7 @@ import {
   hide,
   openBrowser,
   openExportBrowser,
+  newFolderNote,
   outsideSourceMessage,
   recomputeHashes,
   show,
@@ -431,6 +432,21 @@ describe("doExport after a cancel", () => {
     expect(document.querySelector("#toast-container .toast")?.textContent).toContain(
       "Export stopped after 12 photos"
     );
+  });
+});
+
+describe("newFolderNote", () => {
+  test("names the dated folder a repeated export was given", () => {
+    expect(newFolderNote("/Users/me/Best/export-20261217-080000")).toBe(
+      ", in a new folder: export-20261217-080000"
+    );
+    expect(newFolderNote("C:\\Best\\export-20261217-080000-2")).toContain("080000-2");
+  });
+
+  test("says nothing about a folder the user named", () => {
+    expect(newFolderNote("/Users/me/Best")).toBe("");
+    expect(newFolderNote("/Users/me/export-summer")).toBe("");
+    expect(newFolderNote(undefined)).toBe("");
   });
 });
 

@@ -49,7 +49,7 @@ HIDDEN_IMPORTS = [
 # on the iBUG 300-W dataset, whose creators ask that it not be used in
 # commercial products. Arkalogy doesn't redistribute those weights, so the
 # app leaves this optional face path out entirely; bpp treats it as not
-# installed. pip installs can still add it with bppicker[faces].
+# installed. pip installs can still add it with bppicker[dlib].
 EXCLUDES = ["face_recognition", "face_recognition_models", "dlib", "_dlib_pybind11"]
 
 # Files import analysis can't see:

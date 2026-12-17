@@ -13,11 +13,10 @@ from __future__ import annotations
 # local editable install (`pip install -e .`), where bppicker's extras
 # don't resolve against PyPI.
 INSTALLABLE_PACKAGES: dict[str, list[str]] = {
+    # Wheels only: no dlib, which needs a compiler (its own extra).
     "faces": [
-        "face_recognition>=1.3",
         "scipy>=1.10",
         "mediapipe>=0.10",
-        "setuptools<81",
         "ai-edge-litert>=2.1; sys_platform != 'darwin' or platform_machine != 'x86_64'",
     ],
     "onnxruntime": ["onnxruntime"],

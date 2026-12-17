@@ -43,17 +43,20 @@ dependencies = [
 [project.optional-dependencies]
 heic = ["pillow-heif>=0.13"]
 web = ["flask>=3.1.3"]  # 3.1.3 fixes CVE-2026-27205
-# setuptools<81: face_recognition_models still imports pkg_resources,
-# which setuptools 81 removed; without it face_recognition quits the process.
+# Wheels only, so it installs without a compiler. scipy groups faces into
+# people; mediapipe runs the expression, pose and segmentation scorers;
 # ai-edge-litert runs the BlazeFace full-range detector (no wheel for
 # Intel Macs, where that detector is simply skipped).
 faces = [
-    "face_recognition>=1.3",
     "scipy>=1.10",
     "mediapipe>=0.10",
-    "setuptools<81",
     "ai-edge-litert>=2.1; sys_platform != 'darwin' or platform_machine != 'x86_64'",
 ]
+# The older dlib face models, an alternative to the default (SFace). dlib
+# is published as source only: installing it needs CMake and a C++ compiler.
+# setuptools<81: face_recognition_models still imports pkg_resources,
+# which setuptools 81 removed; without it face_recognition quits the process.
+dlib = ["face_recognition>=1.3", "setuptools<81"]
 # CLIP semantic search, pet detection (YOLOv11n) and the NudeNet
 # content filter all run via the base `onnxruntime` dependency — the model weights are downloaded at
 # first use, so there's no extra Python package to install. (Earlier

@@ -276,15 +276,13 @@ class TestDockerfile:
                 )
 
     def test_dockerfile_faces_subset_matches_pyproject(self):
-        """The image installs `faces` minus the parts that need a
-        compiler (face_recognition) or only serve it (setuptools<81),
-        retyped as bare specs; they must stay equal to pyproject's."""
+        """The image installs what `faces` lists, retyped as bare specs;
+        they must stay equal to pyproject's."""
         faces = _read_pyproject()["project"]["optional-dependencies"]["faces"]
-        expected = {
-            spec.split(";")[0].strip()
-            for spec in faces
-            if not spec.startswith(("face_recognition", "setuptools"))
-        }
+        expected = {spec.split(";")[0].strip() for spec in faces}
+        assert not any("face_recognition" in spec or "dlib" in spec for spec in faces), (
+            "`faces` must install without a compiler; dlib has its own extra"
+        )
         dockerfile = (REPO_ROOT / "Dockerfile").read_text()
         install = dockerfile[dockerfile.index('".[web,heic,raw]"') :].split("&&")[0]
         got = set(re.findall(r'"([a-z][\w.-]*[<>=!~][^"]*)"', install))

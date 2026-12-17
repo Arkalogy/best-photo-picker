@@ -208,6 +208,9 @@ def _validate_export_params(ctx, params):
             max=100,
         )
 
+    from bpp.output.export_repeat import export_key, folder_for_export
+
+    outdir = folder_for_export(outdir, export_key(selected, params.get("mode", "copy"), fmt))
     return selected, analysis, outdir, fmt, max_size, quality
 
 

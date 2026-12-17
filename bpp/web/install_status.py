@@ -21,7 +21,8 @@ log = get_logger(__name__)
 def install_state(*, owner: bool = True) -> dict[str, Any]:
     """``restart_pending``: features installed from the app this session —
     they load after a restart.
-    ``face_installable``: the face install can be offered now (owner).
+    ``face_packages_missing``: grouping faces needs the face install.
+    ``face_installable``: that install can be offered now (owner).
     ``install_blocked``: why no install can start right now ("" if one can).
     ``interrupted``: how to repair installs pip was cut off in."""
     if not owner:  # paired device: all of it would be redacted anyway
@@ -43,9 +44,11 @@ def install_state(*, owner: bool = True) -> dict[str, Any]:
     # (Waiting for the restart has its own banner.)
     blocked = refusal.user_message if refusal is not None and not installed else ""
     return {
+        "face_recognition_available": facts["available"],
         "face_license_needed": facts["face_license_needed"],
+        "face_packages_missing": facts["packages_missing"],
         "restart_pending": installed,
-        "face_installable": not facts["faces_ok"] and "faces" not in installed and can_install,
+        "face_installable": facts["packages_missing"] and "faces" not in installed and can_install,
         "install_blocked": blocked,
         "interrupted": [interrupted[key] for key in sorted(interrupted)],
         "interrupted_keys": sorted(interrupted),
@@ -61,23 +64,30 @@ def _slow_facts(faces_interrupted: bool) -> dict[str, Any]:
     """Whether face recognition is there (files, its license) — found again
     once an install ends or waits, or after a few seconds."""
     global _facts_cache
+    import bpp.scoring.face_embed  # noqa: F401 (first: the next one needs it loaded)
+    from bpp.registry.policy import is_load_blocked
+    from bpp.scoring.face_cluster import can_group
     from bpp.scoring.face_embed_sface_runtime import _sface_available
     from bpp.scoring.face_recognition_loader import license_accepted, looks_installed
 
-    basis = (held_keys(), faces_interrupted)
+    sface_blocked = is_load_blocked("sface_yunet")
+    basis = (held_keys(), faces_interrupted, sface_blocked)
     cached = _facts_cache
     if cached is not None and cached[1] == basis and time.monotonic() - cached[0] < _FACTS_CACHE_S:
         return cached[2]
     sface = _sface_available()
     present = looks_installed()
     facts = {
-        # Say whether face recognition works without importing dlib to find
-        # out. A face install stopped part way can leave face_recognition
-        # findable but broken: offer it again (the repair).
-        "faces_ok": (sface or present) and not faces_interrupted,
-        # Installed, but its license isn't accepted: that's what to do, not
-        # another install.
-        "face_license_needed": not sface and present and not license_accepted(),
+        "available": can_group() and (sface or (present and license_accepted())),
+        # What the face install brings (grouping needs SciPy; the default
+        # recognizer comes with the app). One stopped part way can leave
+        # packages findable but broken: offer it again (the repair).
+        "packages_missing": not can_group() or faces_interrupted,
+        # The models are there but their license isn't accepted: that's
+        # what to do, not another install.
+        "face_license_needed": not sface
+        and (sface_blocked or present)
+        and not (present and license_accepted()),
     }
     _facts_cache = (time.monotonic(), basis, facts)
     return facts
@@ -101,6 +111,7 @@ def install_status_fields(*, owner: bool) -> dict[str, Any]:
         "install_restart_pending": state["restart_pending"],
         "face_installable": state["face_installable"],
         "face_license_needed": state["face_license_needed"],
+        "face_packages_missing": state["face_packages_missing"],
         "install_interrupted_keys": state["interrupted_keys"],
         "install_interrupted": state["interrupted"],  # the repair commands
         "install_blocked": state["install_blocked"],
@@ -114,6 +125,7 @@ def redact_for_paired_device(state: dict[str, Any]) -> None:
     state["restart_pending"] = []
     state["face_installable"] = False
     state["face_license_needed"] = False
+    state["face_packages_missing"] = False
     state["install_blocked"] = ""
     state["interrupted"] = []
     state["interrupted_keys"] = []

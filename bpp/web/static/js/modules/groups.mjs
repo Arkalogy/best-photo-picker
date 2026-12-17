@@ -11,6 +11,7 @@
  */
 
 import { apiFetch, faceCropUrl } from "./api-client.mjs";
+import { faceUnavailableText } from "./install-done.mjs";
 import { esc, escapeAttr, escVal } from "./text-format.mjs";
 import { toastError } from "./toast.mjs";
 
@@ -224,7 +225,7 @@ export function showGroupsView() {
 
   if (faceGroups.length === 0) {
     const msg = !win.faceRecognitionAvailable
-      ? `Face recognition is not installed.<br><code class="install-hint">pip install bppicker[faces]</code>`
+      ? esc(faceUnavailableText())
       : "Groups are detected automatically when multiple people appear together in photos. Import and analyze photos with face detection first.";
     view.innerHTML = `<div class="empty-state people-empty">
       <div class="icon">${ICONS.group || ""}</div>

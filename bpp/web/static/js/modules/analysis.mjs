@@ -23,6 +23,7 @@ import { _doFaceInstall, _promptFaceInstall } from "./analysis-install.mjs";
 export { _doFaceInstall, _promptFaceInstall };
 import { _maybeStartClip, loadFaceClusters, refreshSmartAlbums } from "./faces.mjs";
 import { parseSSE } from "./format-helpers.mjs";
+import { refreshInstallState } from "./install-done.mjs";
 import { loadPresetList } from "./presets.mjs";
 import { removeNudge, showNudge } from "./nudges.mjs";
 import { toast, toastError } from "./toast.mjs";
@@ -107,6 +108,8 @@ export async function startReanalyze() {
   removeNudge("analyze_photos");
 
   if (!(await analyzePreflightConsent())) return;
+  // A license accepted there can be what face recognition was waiting for.
+  if (!win.faceRecognitionAvailable) await refreshInstallState();
 
   // A face install stopped part way is offered again (that's the repair) —
   // where the app can redo it, now or once what blocks installs ends (the

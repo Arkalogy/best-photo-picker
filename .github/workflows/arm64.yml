@@ -66,7 +66,7 @@ jobs:
         run: |
           pip install --upgrade pip "setuptools<82"
           pip install git+https://github.com/ageitgey/face_recognition_models
-          pip install -e ".[dev,web,faces,heic,raw]"
+          pip install -e ".[dev,web,faces,dlib,heic,raw]"
 
       - name: Run tests (skip slow)
         env:
