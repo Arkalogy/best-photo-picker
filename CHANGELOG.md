@@ -30,6 +30,12 @@ this project follows [Semantic Versioning](https://semver.org/).
   `bppicker[dlib]`. The app offers the install when SciPy, which the
   grouping needs, is missing, and otherwise says what is in the way, such
   as a license to accept.
+- **The page no longer reloads during the first analysis.** On a slow
+  connection it took the wait for the face model's download for a lost
+  server, showed "Reconnecting…" and reloaded.
+- **A model download that breaks off no longer stops the analysis.** It
+  was taken for a tampered file. The analysis now says so, goes on
+  without that model and fetches it the next time.
 - **The first analysis no longer says faces aren't installed** right after
   you accept the face model's license.
 - **Import no longer skips photos named like "beach_1.jpg"** when

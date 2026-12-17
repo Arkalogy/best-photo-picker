@@ -11,6 +11,7 @@ a switch never inherits the old model's pick.
 
 from __future__ import annotations
 
+import os
 import sqlite3
 
 from bpp.constants import FACE_CLUSTER_THRESHOLD_FALLBACK
@@ -46,6 +47,13 @@ def _producer_method(conn: sqlite3.Connection) -> str | None:
     return by_registry.get(row[0], row[0])
 
 
+def _has_faces(conn: sqlite3.Connection) -> bool:
+    try:
+        return conn.execute("SELECT 1 FROM face_embeddings LIMIT 1").fetchone() is not None
+    except sqlite3.OperationalError:
+        return False  # no such table yet
+
+
 def faces_method(conn: sqlite3.Connection) -> str:
     """The embedder that made the library's stored faces: the one analysis
     recorded; for a library from before that record, the producer the
@@ -61,9 +69,12 @@ def faces_method(conn: sqlite3.Connection) -> str:
         producer = None  # a schema without the column
     if producer:
         return producer
-    from bpp.scoring.face_embed import embedding_method
+    from bpp.scoring import face_embed
 
-    return embedding_method(conn)
+    method = face_embed.embedding_method(conn, load=False)  # asked by every status poll
+    if method == "sface" and not os.path.exists(face_embed._SFACE_MODEL_PATH) and _has_faces(conn):
+        return "dlib"  # SFace was never here: it can't have made these faces
+    return method
 
 
 def remember_faces_method(conn: sqlite3.Connection) -> None:
