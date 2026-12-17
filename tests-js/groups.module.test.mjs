@@ -182,11 +182,13 @@ describe("showGroupsView", () => {
     );
   });
 
-  test("when faceRecognition is unavailable, prompts to install", () => {
+  test("when faceRecognition is unavailable, says what to do", () => {
     /** @type {any} */ (window).faceRecognitionAvailable = false;
+    /** @type {any} */ (window).facePackagesMissing = true;
     showGroupsView();
+    delete (/** @type {any} */ (window).facePackagesMissing);
     const view = document.getElementById("groups-view");
-    expect(view.textContent).toContain("not installed");
+    expect(view.textContent).toContain("pip install 'bppicker[faces]'");
   });
 
   test("renders one .person-card per group with photo count + name", () => {

@@ -10,6 +10,7 @@
  */
 
 import { faceCropUrl } from "./api-client.mjs";
+import { faceUnavailableText } from "./install-done.mjs";
 import { state } from "./state.mjs";
 import { esc, escapeAttr, escVal } from "./text-format.mjs";
 import { hide, show } from "./utils.mjs";
@@ -116,7 +117,7 @@ function _showNoFaces(view, afterLoad) {
     return;
   }
   const msg = !state.faceRecognitionAvailable
-    ? `Face recognition is not installed.<br><code class="install-hint">pip install bppicker[faces]</code>`
+    ? esc(faceUnavailableText())
     : "Import and analyze photos to detect faces.";
   view.innerHTML = `<div class="empty-state people-empty">
       <div class="icon">\u{1F464}</div>

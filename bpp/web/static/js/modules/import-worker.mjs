@@ -265,8 +265,9 @@ export async function cancelOperation() {
  *
  * ``adopted`` counts files an earlier, interrupted import had copied but
  * never recorded; they are imported now without a second copy.
+ * ``sidecars_skipped`` counts Live Photo companions left out of the copy.
  *
- * @param {{ imported: number, adopted?: number, skipped?: number, errors?: number, cancelled?: boolean, batch_name?: string }} msg
+ * @param {{ imported: number, adopted?: number, sidecars_skipped?: number, skipped?: number, errors?: number, cancelled?: boolean, batch_name?: string }} msg
  */
 export function _showImportSummary(msg) {
   const adopted = msg.adopted || 0;
@@ -293,6 +294,10 @@ export function _showImportSummary(msg) {
   }
   if ((msg.skipped || 0) > 0) {
     parts.push(`${msg.skipped} duplicate${msg.skipped === 1 ? "" : "s"} skipped`);
+  }
+  const companions = msg.sidecars_skipped || 0;
+  if (companions > 0) {
+    parts.push(`${companions} Live Photo companion${companions === 1 ? "" : "s"} skipped`);
   }
   if ((msg.errors || 0) > 0) {
     parts.push(`${msg.errors} error${msg.errors === 1 ? "" : "s"}`);

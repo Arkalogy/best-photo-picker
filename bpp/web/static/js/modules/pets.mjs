@@ -212,7 +212,7 @@ export function showPetsView() {
   const clusters = /** @type {any[]} */ (win.petClusters || []);
   if (clusters.length === 0) {
     const msg = !win.petsAvailable
-      ? `Pet detection is not installed.<br><code class="install-hint">pip install bppicker[pets]</code>`
+      ? `Pet detection is not installed.<br><code class="install-hint">pip install onnxruntime</code>`
       : "Import and analyze photos to detect pets.";
     view.innerHTML = `<div class="empty-state people-empty">
       <div class="icon">${ICONS.paw || ""}</div>

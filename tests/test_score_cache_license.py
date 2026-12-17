@@ -15,6 +15,10 @@ from bpp.scoring import score_cache_license as scl
 pytestmark = pytest.mark.no_preaccept_permissive
 
 
+def _stale(cached, toggles=None) -> bool:
+    return scl.is_stale(cached, scl.take_marks(cached), toggles)
+
+
 @pytest.fixture
 def new_install(tmp_path, monkeypatch):
     """No accepted licenses and no model files."""
@@ -74,7 +78,7 @@ def test_accepting_the_licenses_unblocks_the_scoring_models(new_install):
 
 def test_an_unstamped_score_is_kept_while_no_face_detector_may_load(new_install):
     cached = {"face_count": 0}
-    assert scl.license_stale(cached) is False
+    assert _stale(cached) is False
     assert cached == {"face_count": 0}
 
 
@@ -82,16 +86,16 @@ def test_an_unstamped_faceless_score_is_made_again_once_faces_may_load(new_insta
     """A score cached by an older version carries no mark: it may be a
     first import scored before the licenses were accepted."""
     _accept_attribution_bundle(new_install)
-    assert scl.license_stale({"face_count": 0}) is True
-    assert scl.license_stale({"face_count": 2}) is False, "faces were found: the models ran"
+    assert _stale({"face_count": 0}) is True
+    assert _stale({"face_count": 2}) is False, "faces were found: the models ran"
     restamped = scl.with_license_stamp({"face_count": 0}, scl.blocked_scoring_models())
-    assert scl.license_stale(restamped) is False, "made again once, not on every analyze"
+    assert _stale(restamped) is False, "made again once, not on every analyze"
 
 
 def test_the_stamp_never_reaches_the_caller(new_install):
     cached = scl.with_license_stamp({"face_count": 0}, scl.blocked_scoring_models())
     assert cached[scl.STAMP_KEY], "a new install has refused models to record"
-    assert scl.license_stale(cached) is False
+    assert _stale(cached) is False
     assert scl.STAMP_KEY not in cached
 
 
@@ -166,3 +170,97 @@ def test_a_first_import_on_a_new_install_downloads_nothing(new_install, tmp_path
         "SELECT COUNT(*) FROM photos WHERE aggregate_score IS NOT NULL"
     ).fetchone()[0]
     assert scored == 2, events
+
+
+@pytest.fixture
+def model_files(tmp_path, monkeypatch):
+    """Every built-in model file moved to an empty folder. Returns a
+    function that puts one model's file there, as a download would."""
+    import dataclasses
+
+    from bpp.scoring.model_lifecycle import (
+        ModelRegistry,
+        declared_legal_id,
+        ensure_builtin_model_files_registered,
+    )
+
+    ensure_builtin_model_files_registered()
+    folder = tmp_path / "model-files"
+    folder.mkdir()
+    moved = {}
+    for i, (name, entry) in enumerate(ModelRegistry._entries.items()):
+        moved[name] = dataclasses.replace(
+            entry, path=str(folder / f"{i}.bin"), legal_id=declared_legal_id(entry), reset=_noop
+        )
+    monkeypatch.setattr(ModelRegistry, "_entries", moved)
+
+    def arrive(model_id: str) -> None:
+        paths = [e.path for e in moved.values() if e.legal_id == model_id]
+        assert paths, f"no file is registered for {model_id}"
+        for path in paths:
+            with open(path, "wb") as f:
+                f.write(b"model")
+
+    return arrive
+
+
+def _noop() -> None:
+    return None
+
+
+def _with_toggles(args, **toggles):
+    return (*args, 0.5, toggles)
+
+
+def test_a_score_made_while_a_download_failed_is_made_again_once_it_works(
+    new_install, scored_calls, model_files
+):
+    args, calls = scored_calls
+    _accept_attribution_bundle(new_install)
+    first = aggregate.process_one(_with_toggles(args, model_yunet=False))  # its download failed
+    assert scl.MISSING_KEY not in first, "the mark is for the cache, not the caller"
+    aggregate.process_one(_with_toggles(args))
+    assert len(calls) == 1, "the model is still missing: scoring again would change nothing"
+
+    model_files("opencv_yunet")
+
+    rescored = aggregate.process_one(_with_toggles(args))
+    assert len(calls) == 2, "the download worked: the photo is scored with the model"
+    assert rescored["face_count"] == 2
+    aggregate.process_one(_with_toggles(args))
+    assert len(calls) == 2, "the new score is cached"
+
+
+@pytest.mark.parametrize(
+    ("model_id", "switch"),
+    [
+        ("mediapipe_pose_landmarker_lite", "model_pose"),  # a helper model
+        ("mediapipe_blazeface_full_range", "model_blazeface_fr"),  # a detector
+        ("ultralytics_yolov11n_pets", "model_pets"),  # a scorer
+    ],
+)
+@pytest.mark.parametrize("why", [scl.STAMP_KEY, scl.MISSING_KEY])
+def test_a_model_that_is_switched_off_makes_no_score_stale(
+    new_install, model_files, monkeypatch, model_id, switch, why
+):
+    """Accepting the license of (or downloading) a model the user has
+    switched off must not score the library again; switching it on does."""
+    monkeypatch.setattr(scl, "_refused", lambda: (frozenset(), True))  # all accepted
+    model_files(model_id)
+    marks = {scl.STAMP_KEY: [], scl.MISSING_KEY: [], why: [model_id]}
+    assert scl.is_stale({"face_count": 1}, marks, {switch: False}) is False
+    assert scl.is_stale({"face_count": 1}, marks, {switch: True}) is True
+
+
+def test_correcting_a_cached_date_keeps_the_marks(
+    new_install, scored_calls, model_files, monkeypatch
+):
+    args, _calls = scored_calls
+    aggregate.process_one(args)
+    monkeypatch.setattr(aggregate, "upgrade_cached_result", lambda cached, _fp: (cached, True))
+    again = aggregate.process_one(args)
+    assert scl.STAMP_KEY not in again
+    monkeypatch.undo()
+    key = aggregate._cache_key(args[0])
+    saved = aggregate._get_cached(args[2], *key)
+    assert "opencv_yunet" in saved[scl.STAMP_KEY], "the saved score forgot what it lacks"

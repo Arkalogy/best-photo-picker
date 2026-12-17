@@ -348,10 +348,11 @@ def process_one(args: tuple) -> dict[str, Any] | None:
     try:
         fp, size, mtime = _cache_key(filepath)
         cached = _get_cached(db_path, fp, size, mtime)
-        if cached and not licenses.license_stale(cached):
+        marks = licenses.take_marks(cached) if cached else {}
+        if cached and not licenses.is_stale(cached, marks, model_toggles):
             cached, upgraded = upgrade_cached_result(cached, filepath)
             if upgraded:  # dated before v45: keep the corrected date cached
-                _save_cached(db_path, fp, size, mtime, cached)
+                _save_cached(db_path, fp, size, mtime, {**cached, **marks})
             return cached
         refused = licenses.blocked_scoring_models()  # before scoring: what this result lacks
         if media_kind_from_path(filepath) is MediaKind.VIDEO:

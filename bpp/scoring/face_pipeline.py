@@ -137,7 +137,7 @@ register_detector(
         detect=_dlib_detect_wrapper,
         toggle_key=None,
         registry_id="dlib_face_recognition_resnet_v1",
-        description="dlib HOG fallback — adults, requires bppicker[faces]",
+        description="dlib HOG fallback — adults, requires bppicker[dlib]",
     ),
     builtin=True,
 )

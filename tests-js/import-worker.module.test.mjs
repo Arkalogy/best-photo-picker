@@ -117,6 +117,16 @@ describe("_showImportSummary", () => {
     expect(lastToast()?.textContent).toBe("Import stopped before any photos were added.");
   });
 
+  test("Live Photo companions left out of the copy are counted", () => {
+    _showImportSummary({ imported: 5, sidecars_skipped: 2 });
+    expect(lastToast()?.textContent).toBe("Imported 5 photos (2 Live Photo companions skipped)");
+  });
+
+  test("singular 'companion' for count of 1", () => {
+    _showImportSummary({ imported: 5, sidecars_skipped: 1 });
+    expect(lastToast()?.textContent).toBe("Imported 5 photos (1 Live Photo companion skipped)");
+  });
+
   test("appends skipped + errors as parens-list", () => {
     _showImportSummary({ imported: 5, skipped: 3, errors: 2 });
     expect(lastToast()?.textContent).toContain("3 duplicates skipped");

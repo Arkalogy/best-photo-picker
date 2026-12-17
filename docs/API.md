@@ -123,6 +123,7 @@ Application status and feature availability.
   "face_recognition_available": true,
   "face_installable": false,
   "face_license_needed": false,
+  "face_packages_missing": false,
   "install_restart_pending": [],
   "install_interrupted_keys": [],
   "install_interrupted": [],
@@ -327,7 +328,7 @@ curl -X PUT http://localhost:5001/api/v1/settings \
 
 ### POST /api/v1/install/faces
 
-Install the `bppicker[faces]` extra via pip at runtime. Returns immediately; monitor progress via the SSE endpoint.
+Install the `bppicker[faces]` extra via pip at runtime (wheels only; the older dlib face models are the separate `bppicker[dlib]` extra). Returns immediately; monitor progress via the SSE endpoint.
 
 **Response:** `202` with `{"status": "started"}`, or `200` if already installed.
 
@@ -546,7 +547,14 @@ Export selected photos to a directory.
 | `write_xmp` | bool | false | Write XMP sidecars next to each exported photo |
 | `strip_metadata` | bool | true | Re-encode images to drop EXIF/GPS metadata (HEIC and camera RAW are converted to JPEG for it). An image that can't be re-encoded (decoder missing, unreadable file) fails instead of shipping its metadata (`failed`). Videos, and every file in the link modes, keep theirs and are counted in `metadata_kept`. |
 
-**Existing destination behavior:** if `outdir` already exists, BPP **merges**
+**Exporting to the same folder again:** if `outdir` already holds an
+export with photos in it, the new one goes into a folder of its own inside
+it (`export-YYYYMMDD-HHMMSS`), so photos dropped from the picks since don't
+sit beside the new ones. The earlier export is left as it is. The same
+photos exported again after a cancel or a full disk go where they were. The
+response's `outdir` is the folder actually used.
+
+**Any other existing destination:** BPP **merges**
 files into it — same-named files are overwritten in place; unrelated files
 the user had in the folder are preserved. The previous `force` flag (which
 silently `rmtree`d the destination, including unrelated user files) was
@@ -1307,8 +1315,10 @@ owner-only gate; they get the redacted form with nothing to act on):
 ```json
 {
   "restart_pending": ["faces"],
+  "face_recognition_available": false,
   "face_installable": false,
   "face_license_needed": false,
+  "face_packages_missing": false,
   "install_blocked": "",
   "interrupted": ["pip install \"bppicker[faces]\""],
   "interrupted_keys": ["faces"]
@@ -1316,7 +1326,10 @@ owner-only gate; they get the redacted form with nothing to act on):
 ```
 
 `restart_pending` lists features installed in this session that load after a
-restart. `face_installable` says the face install can be offered now.
+restart. `face_packages_missing` says grouping faces needs the `faces` extra,
+and `face_installable` that installing it can be offered now.
+`face_license_needed` says only the face model's license is in the way.
+`face_recognition_available` (owner only) says faces can be grouped now.
 `install_blocked` is why no install can start right now (`""` when one can).
 `interrupted` holds the repair commands for installs pip was cut off in, with
 their feature keys in `interrupted_keys`.

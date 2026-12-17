@@ -139,20 +139,6 @@ def _selected_dir(outdir: str, bundle_zip: bool) -> str:
     return selected_dir
 
 
-def _mark_export_folder(outdir: str) -> None:
-    """Mark ``outdir`` as this app's export before any photo is written,
-    so a later scan of a folder holding it skips its ``selected`` photos
-    even when this export is cancelled and writes no reports."""
-    from bpp.scan_skip import EXPORT_MARKER
-
-    os.makedirs(outdir, exist_ok=True)
-    try:
-        with open(os.path.join(outdir, EXPORT_MARKER), "w", encoding="utf-8") as f:
-            f.write("Best Photo Picker export folder. Photo scans skip its selected photos.\n")
-    except OSError as e:
-        log.warning("Couldn't write the export marker in %s: %s", outdir, e)
-
-
 def export_selected(
     selected: list[dict[str, Any]],
     analysis: list[dict[str, Any]],
@@ -206,7 +192,9 @@ def export_selected(
         config = {}
 
     bundle_zip = mode == "zip"
-    _mark_export_folder(outdir)
+    from bpp.output.export_repeat import export_key, mark_export_folder
+
+    mark_export_folder(outdir, unfinished=export_key(selected, mode, fmt))
     selected_dir = _selected_dir(outdir, bundle_zip)
     effective_mode = "copy" if bundle_zip else mode
     plan = _WritePlan(
@@ -281,6 +269,9 @@ def export_selected(
         # Only what was exported: the gallery reads each source file again.
         done = {id(e["item"]) for e in exported}
         generate_gallery([s for s in selected if id(s) in done], outdir)
+
+    if not cancelled and disk_error is None:
+        mark_export_folder(outdir)
 
     return ExportResult(
         exported=len(exported),

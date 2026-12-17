@@ -55,7 +55,7 @@ class TestFilterSidecarPaths:
         from bpp.db.live_photo import filter_sidecar_paths
 
         paths = ["/photos/IMG_4214.HEIC", "/photos/IMG_4214_1.HEIC"]
-        keep, skipped = filter_sidecar_paths(paths)
+        keep, skipped = filter_sidecar_paths(paths, compute_hashes=lambda _p: (7, 7))
         assert "/photos/IMG_4214.HEIC" in keep
         assert "/photos/IMG_4214_1.HEIC" in skipped
 
@@ -87,7 +87,7 @@ class TestFilterSidecarPaths:
             "/p/B_1.JPG",
             "/p/C.HEIC",  # no sidecar
         ]
-        keep, skipped = filter_sidecar_paths(paths)
+        keep, skipped = filter_sidecar_paths(paths, compute_hashes=lambda _p: (7, 7))
         assert set(keep) == {"/p/A.HEIC", "/p/B.JPG", "/p/C.HEIC"}
         assert set(skipped) == {"/p/A_1.HEIC", "/p/B_1.JPG"}
 

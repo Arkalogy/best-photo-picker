@@ -6,6 +6,42 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **Exporting to the same folder again makes a new folder inside it.**
+  The second export used to land beside the first, so photos you had
+  since removed from your picks stayed in the folder you share. The new
+  one now gets its own dated folder, and the earlier export is left as it
+  is. Trying an interrupted export of the same photos again still
+  finishes it in place. `bpp run`, `select` and `pick` still write to the folder you name,
+  and say when it already holds an export.
+
+### Added
+- Pull requests into `main` are scanned for secrets.
+
+### Fixed
+- **The first analysis can be started again.** The dialog that lists the
+  models and their licenses had grown taller than the window and did not
+  scroll, so its checkbox and buttons were out of reach. It scrolls now,
+  with the buttons always in view.
+- **Installing face grouping no longer needs a compiler.** "Install faces"
+  and `bppicker[faces]` also built dlib from source, so on a computer
+  without CMake the whole install failed. They now install ready-made
+  packages only; the older dlib models have their own extra,
+  `bppicker[dlib]`. The app offers the install when SciPy, which the
+  grouping needs, is missing, and otherwise says what is in the way, such
+  as a license to accept.
+- **The first analysis no longer says faces aren't installed** right after
+  you accept the face model's license.
+- **Import no longer skips photos named like "beach_1.jpg"** when
+  "beach.jpg" is in the same folder. They were taken for Live Photo
+  companions by name alone; now the two pictures must match. The import
+  summary says how many companions were left out.
+- **A model that failed to download counts once it arrives.** Photos
+  scored without it kept those scores for good; the next Analyze scores
+  them again when the model is there.
+- **Accepting the license of a model you've switched off** no longer
+  scores the whole library again.
+
 ## [0.3.1] — 2026-12-14
 
 ### Fixed

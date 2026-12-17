@@ -7,6 +7,8 @@
 #   - JS:     eslint (+ generated globals sync), prettier --check,
 #             tsc --noEmit (@ts-check opt-in), vitest
 #   - E2E:    playwright test --list (parse-only, no browser/server)
+# Gates (secrets job, pull requests only):
+#   - gitleaks over the pull request's commits (rules in .gitleaks.toml)
 # Gates (test job):
 #   - pytest (~5,500 tests, Python 3.11 only)
 #
@@ -41,6 +43,38 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The commit hooks scan for secrets only where gitleaks is installed, so
+  # every pull request is scanned here too. Only its own commits: older
+  # ones hold test fixtures from before the allow markers.
+  secrets:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install gitleaks (pinned version and checksum)
+        env:
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "${SHA256}  gitleaks.tar.gz" | sha256sum -c -
+          mkdir -p gitleaks-bin
+          tar -xzf gitleaks.tar.gz -C gitleaks-bin gitleaks
+          echo "$RUNNER_TEMP/gitleaks-bin" >> "$GITHUB_PATH"
+
+      - name: No secrets in this pull request's commits
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: ./scripts/secret-scan.sh --range "${BASE_SHA}..HEAD"
+
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -189,7 +223,7 @@ jobs:
         run: |
           pip install --upgrade pip "setuptools<82"
           pip install git+https://github.com/ageitgey/face_recognition_models
-          pip install -e ".[dev,web,faces,heic,raw]"
+          pip install -e ".[dev,web,faces,dlib,heic,raw]"
 
       # `-n auto`: pytest-xdist parallel workers (one per CPU).
       # `--dist=loadfile`: tests in the same file run in the same worker,
@@ -245,7 +279,7 @@ jobs:
         run: |
           pip install --upgrade pip "setuptools<82"
           pip install git+https://github.com/ageitgey/face_recognition_models
-          pip install -e ".[dev,web,faces,heic,raw]"
+          pip install -e ".[dev,web,faces,dlib,heic,raw]"
       - name: Run slow tests
         env:
           BPP_TEST_ALLOW_DOWNLOADS: "1"

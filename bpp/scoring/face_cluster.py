@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import importlib.util
+import sys
 from collections import Counter
 
 import numpy as np
 
 from bpp.constants import CLUSTER_UNASSIGNED
-from bpp.scoring.install_hold import import_gated
+from bpp.scoring.install_hold import held_for_restart, import_gated
 from bpp.utils.logging import get_logger
 
 log = get_logger(__name__)
@@ -63,6 +65,15 @@ def _filter_to_majority_shape(embeddings: list[np.ndarray], *, where: str) -> li
 #: ~256 MB, 30000 faces would be 3.6 GB. Larger sets are clustered in
 #: blocks (see ``_blocked_labels``).
 LINKAGE_MAX_FACES = 8000
+
+
+def can_group() -> bool:
+    """Whether SciPy, which the grouping needs, can be used: installed (a
+    plain ``bppicker[web]`` doesn't bring it), and not by an install that
+    waits for a restart. Doesn't import it."""
+    if held_for_restart("scipy.cluster.hierarchy"):
+        return False
+    return "scipy" in sys.modules or importlib.util.find_spec("scipy") is not None
 
 
 def _linkage_labels(matrix: np.ndarray, threshold: float) -> np.ndarray:

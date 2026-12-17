@@ -5,7 +5,7 @@ These are the last-resort detectors in the orchestrator's priority chain:
 
 - **dlib HOG**: used as a secondary detector when the fast detectors
   (YuNet + BlazeFace SR + SCRFD) miss faces. Requires the optional
-  ``bppicker[faces]`` extra (face_recognition). Confidence is synthetic
+  ``bppicker[dlib]`` extra (face_recognition). Confidence is synthetic
   (``DLIB_DEFAULT_CONFIDENCE``) since face_recognition doesn't expose it.
 - **Haar cascade**: shipped with OpenCV; the absolute last resort if every
   modern detector returns nothing. Confidence is also synthetic

@@ -11,6 +11,7 @@ import { apiFetch, authEventSource } from "./api-client.mjs";
 import { startClipExtraction } from "./clip.mjs";
 import { ensureClipConsent, isSmartSearchFile } from "./clip-consent.mjs";
 import { parseSSE } from "./format-helpers.mjs";
+import { faceUnavailableText } from "./install-done.mjs";
 import { getSetting } from "./settings-client.mjs";
 import { escapeAttr } from "./text-format.mjs";
 import { toast, toastError } from "./toast.mjs";
@@ -48,7 +49,7 @@ export async function startFaceExtraction() {
   /** @type {any} */
   const win = window;
   if (!win.faceRecognitionAvailable) {
-    toast("Face recognition requires the faces extra: pip install bppicker[faces]", true);
+    toast(faceUnavailableText(), true);
     return;
   }
 
