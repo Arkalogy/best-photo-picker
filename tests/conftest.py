@@ -426,8 +426,10 @@ def sface_configured(monkeypatch):
     from bpp.scoring import face_embed
     from bpp.web import face_phase_classes
 
-    monkeypatch.setattr(face_embed, "embedding_method", lambda conn=None: "sface")
-    monkeypatch.setattr(face_phase_classes, "embedding_method", lambda conn=None: "sface")
+    monkeypatch.setattr(face_embed, "embedding_method", lambda conn=None, load=True: "sface")
+    monkeypatch.setattr(
+        face_phase_classes, "embedding_method", lambda conn=None, load=True: "sface"
+    )
 
 
 @pytest.fixture

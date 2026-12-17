@@ -47,6 +47,19 @@ def _refuse_unloaded_plugin_method(conn) -> str | None:
     return picked
 
 
+def _default_waiting_for_its_file(resolved: str) -> str | None:
+    """SFace, when nothing was picked and only its file is missing (its
+    download failed). Extracting with dlib instead would record dlib as
+    the library's model, and later analyses would never fetch SFace."""
+    from bpp.registry import get_default_for_kind
+    from bpp.registry.policy import is_load_blocked
+
+    default = get_default_for_kind("face_embedder")
+    if resolved != "dlib" or default is None or default.id != "sface_yunet":
+        return None
+    return None if is_load_blocked("sface_yunet") else "sface"
+
+
 def _refuse_fallback(picked: str | None, resolved: str) -> None:
     """Stop face analysis when the picked model can't load and another
     one would be used instead (e.g. SFace's file is missing → dlib).
@@ -173,7 +186,7 @@ class MethodReconcilerPhase:
         silent fallback to another model."""
         picked = _refuse_unloaded_plugin_method(conn)
         resolved = embedding_method(conn)
-        _refuse_fallback(picked, resolved)
+        _refuse_fallback(picked or _default_waiting_for_its_file(resolved), resolved)
         return resolved
 
     def run(self, ctx: FacePhaseContext) -> None:

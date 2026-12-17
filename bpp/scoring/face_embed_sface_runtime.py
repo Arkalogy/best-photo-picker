@@ -201,7 +201,10 @@ def ensure_sface_model() -> list[str]:
 
     warnings = []
     if not _ensure_sface_model() and not is_load_blocked("sface_yunet"):
-        warnings.append("SFace model unavailable — face recognition will use dlib fallback")
+        warnings.append(
+            "The face recognition model couldn't be downloaded, so people aren't "
+            "grouped this time. Analyze again to retry"
+        )
     return warnings
 
 

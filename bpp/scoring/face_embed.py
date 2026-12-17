@@ -140,8 +140,16 @@ from bpp.scoring.face_embed_sface_runtime import (  # noqa: E402, F401
 )
 
 
-def embedding_method(conn: sqlite3.Connection | None = None) -> str:
+def _sface_loads() -> bool:
+    return _get_sface_recognizer() is not None
+
+
+def embedding_method(conn: sqlite3.Connection | None = None, *, load: bool = True) -> str:
     """Return the active embedding method name.
+
+    ``load=False`` only says which one would be used: SFace counts when
+    its license allows it, and nothing is downloaded or loaded. For
+    requests that must answer at once, such as the status poll.
 
     When ``conn`` is provided, the ``face_embedding_method`` setting in
     the DB is consulted first: a stored ``"dlib"`` value forces the
@@ -163,6 +171,7 @@ def embedding_method(conn: sqlite3.Connection | None = None) -> str:
     Phase 1 of extraction calls this with ``ctx.conn`` so the user's
     choice is honored.
     """
+    sface_usable = _sface_loads if load else _sface_available
     if conn is not None:
         try:
             row = conn.execute(
@@ -184,7 +193,7 @@ def embedding_method(conn: sqlite3.Connection | None = None) -> str:
             if get_embedder(preferred) is not None:
                 return preferred  # a plugin embedder the user picked
         if preferred == EMBEDDING_METHOD_SFACE:
-            if _get_sface_recognizer() is not None:
+            if sface_usable():
                 return EMBEDDING_METHOD_SFACE
             log.warning(
                 "face_embedding_method=sface but SFace model unavailable; falling back to dlib",
@@ -209,7 +218,7 @@ def embedding_method(conn: sqlite3.Connection | None = None) -> str:
                 "face_embedding_method=buffalo_s but onnxruntime "
                 "is not available; falling back to SFace.",
             )
-            if _get_sface_recognizer() is not None:
+            if sface_usable():
                 return EMBEDDING_METHOD_SFACE
             return EMBEDDING_METHOD_DLIB
     # No setting or unrecognized value: consult the model registry's
@@ -228,7 +237,7 @@ def embedding_method(conn: sqlite3.Connection | None = None) -> str:
         default_entry = None
     if default_entry is not None:
         if default_entry.id == "sface_yunet":
-            if _get_sface_recognizer() is not None:
+            if sface_usable():
                 return EMBEDDING_METHOD_SFACE
             log.warning(
                 "Registry default is sface_yunet but SFace model unavailable; falling back to dlib",
@@ -245,7 +254,7 @@ def embedding_method(conn: sqlite3.Connection | None = None) -> str:
             "embedding_method(); falling back to availability check",
             default_entry.id,
         )
-    if _get_sface_recognizer() is not None:
+    if sface_usable():
         return EMBEDDING_METHOD_SFACE
     return EMBEDDING_METHOD_DLIB
 

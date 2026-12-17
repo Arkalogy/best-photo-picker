@@ -414,7 +414,7 @@ def test_status_says_which_face_model_groups_the_faces(face_web_client):
     from bpp.web.state import get_ctx
 
     with face_web_client.application.app_context():
-        method = embedding_method(get_ctx().get_conn())
+        method = embedding_method(get_ctx().get_conn(), load=False)
     status = face_web_client.get("/api/v1/status").get_json()
     assert status["face_embedding_method"] == method
 
