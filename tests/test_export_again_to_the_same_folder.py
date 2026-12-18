@@ -134,3 +134,48 @@ def test_an_interrupted_export_in_its_own_folder_is_finished_there(exported):
     nested = export_repeat.folder_for_export(out, "key")
     export_repeat.mark_export_folder(nested, unfinished="key")
     assert export_repeat.folder_for_export(out, "key") == nested
+
+
+def test_a_second_zip_export_does_not_replace_the_first_archive(tmp_path):
+    import zipfile
+
+    photos = _make_selected(tmp_path, n=2)
+    out = str(tmp_path / "out")
+    export_selected(photos, photos, out, mode="zip")
+    archive = os.path.join(out, "best-photos.zip")
+    before = zipfile.ZipFile(archive).namelist()
+    again = export_repeat.folder_for_export(out, export_repeat.export_key(photos[:1], "zip", "x"))
+    assert again != out
+    export_selected(photos[:1], photos, again, mode="zip")
+    assert zipfile.ZipFile(archive).namelist() == before
+    assert len(zipfile.ZipFile(os.path.join(again, "best-photos.zip")).namelist()) == 1
+
+
+def test_photos_kept_from_a_cancelled_zip_count_as_an_export(tmp_path):
+    out = tmp_path / "out"
+    (out / "selected-20260101-000000").mkdir(parents=True)
+    export_repeat.mark_export_folder(str(out))
+    assert export_repeat.holds_earlier_export(str(out))
+
+
+@pytest.mark.parametrize("change", [{"strip_metadata": False}, {"max_size": 800}, {"quality": 60}])
+def test_an_interrupted_export_is_not_finished_with_other_options(tmp_path, change):
+    """Each option changes the written files (without metadata removal a
+    HEIC stays a HEIC): finishing in place would leave both versions."""
+    import threading
+
+    photos = _make_selected(tmp_path, n=3)
+    out = str(tmp_path / "out")
+    stop = threading.Event()
+    export_selected(photos, photos, out, on_progress=lambda *_: stop.set(), cancel_event=stop)
+    key = export_repeat.export_key
+    assert export_repeat.folder_for_export(out, key(photos, "copy", "original")) == out
+    assert export_repeat.folder_for_export(out, key(photos, "copy", "original", **change)) != out
+
+
+def test_a_linked_folder_is_never_picked_to_finish_an_export(exported, tmp_path):
+    _photos, out = exported
+    elsewhere = tmp_path / "elsewhere"
+    export_repeat.mark_export_folder(str(elsewhere), unfinished="key")
+    os.symlink(elsewhere, os.path.join(out, "export-linked"), target_is_directory=True)
+    assert os.path.realpath(export_repeat.folder_for_export(out, "key")) != str(elsewhere.resolve())

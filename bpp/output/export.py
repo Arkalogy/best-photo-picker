@@ -194,7 +194,10 @@ def export_selected(
     bundle_zip = mode == "zip"
     from bpp.output.export_repeat import export_key, mark_export_folder
 
-    mark_export_folder(outdir, unfinished=export_key(selected, mode, fmt))
+    key = export_key(
+        selected, mode, fmt, max_size=max_size, quality=quality, strip_metadata=bool(strip_metadata)
+    )
+    mark_export_folder(outdir, unfinished=key)
     selected_dir = _selected_dir(outdir, bundle_zip)
     effective_mode = "copy" if bundle_zip else mode
     plan = _WritePlan(

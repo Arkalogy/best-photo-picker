@@ -11,8 +11,8 @@ this project follows [Semantic Versioning](https://semver.org/).
   The second export used to land beside the first, so photos you had
   since removed from your picks stayed in the folder you share. The new
   one now gets its own dated folder, and the earlier export is left as it
-  is. Trying an interrupted export of the same photos again still
-  finishes it in place. `bpp run`, `select` and `pick` still write to the folder you name,
+  is, zip bundles included. Trying an interrupted export of the same
+  photos again with the same options still finishes it in place. `bpp run`, `select` and `pick` still write to the folder you name,
   and say when it already holds an export.
 
 ### Added
