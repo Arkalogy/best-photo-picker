@@ -372,7 +372,8 @@ def process_one(args: tuple) -> dict[str, Any] | None:
                 config=config,
             )
         if result:
-            _save_cached(db_path, fp, size, mtime, licenses.with_license_stamp(result, refused))
+            stamped = licenses.with_license_stamp(result, refused, marks, model_toggles)
+            _save_cached(db_path, fp, size, mtime, stamped)
         return result
     except ModelIntegrityError:
         # Model integrity failures (tampered/corrupt SHA mismatch)
