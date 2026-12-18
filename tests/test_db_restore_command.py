@@ -333,7 +333,8 @@ class TestStalenessMetadata:
             "Conservative-read contract: older timestamp wins. With mtime "
             "14 days old, the warning must fire even when metadata is fresh."
         )
-        assert "stale" not in err.lower()
+        # (The folder is named after this test, so it says "stale" itself.)
+        assert "stale" not in err.replace(str(tmp_path), "").lower()
 
     def test_missing_sidecar_falls_back_to_mtime_with_warning(self, tmp_path, capsys):
         """Backups from older bpp versions don't have a sidecar.

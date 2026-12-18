@@ -140,6 +140,11 @@ def _ensure_sface_model() -> bool:
         return False
 
 
+def sface_file_present() -> bool:
+    """Whether the SFace model file is on this computer (no download)."""
+    return os.path.exists(_SFACE_MODEL_PATH)
+
+
 def _sface_available() -> bool:
     """Whether SFace can be used: not blocked by the license gate, and
     the model file is present or fetchable (OpenCV has the class)."""
@@ -201,7 +206,10 @@ def ensure_sface_model() -> list[str]:
 
     warnings = []
     if not _ensure_sface_model() and not is_load_blocked("sface_yunet"):
-        warnings.append("SFace model unavailable — face recognition will use dlib fallback")
+        warnings.append(
+            "The face recognition model couldn't be downloaded, so people aren't "
+            "grouped this time. Analyze again to retry"
+        )
     return warnings
 
 

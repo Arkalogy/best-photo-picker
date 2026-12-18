@@ -175,6 +175,10 @@ def _copy_with_progress(resp, f) -> None:
         done += len(chunk)
         if callback is not None:
             callback(done, total)
+    if total is not None and done < total:
+        # A dropped connection reads like the end of the file. Say so here,
+        # or the checksum takes the short file for a tampered one.
+        raise ConnectionError(f"the connection dropped after {done} of {total} bytes")
 
 
 def _file_sha256(path: str, *, beat: bool = False) -> str:

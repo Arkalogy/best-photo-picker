@@ -265,6 +265,7 @@ function _applyStatus(st) {
     restart_pending: st.install_restart_pending,
     face_installable: st.face_installable,
     face_license_needed: st.face_license_needed,
+    face_packages_missing: st.face_packages_missing,
     install_blocked: st.install_blocked,
     interrupted: st.install_interrupted,
     interrupted_keys: st.install_interrupted_keys,

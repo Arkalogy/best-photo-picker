@@ -36,6 +36,27 @@ log = get_logger(__name__)
 bp = Blueprint("faces_extract", __name__)
 
 
+def _unavailable() -> FeatureUnavailableError:
+    from bpp.scoring.face_cluster import can_group
+    from bpp.scoring.install_hold import held_for_restart, held_reason
+
+    if held_for_restart("scipy.cluster.hierarchy"):
+        return FeatureUnavailableError(
+            f"Grouping faces isn't ready: {held_reason('scipy')}", extra="faces"
+        )
+    if not can_group():
+        return FeatureUnavailableError(
+            "Grouping faces needs SciPy: pip install 'bppicker[faces]', "
+            "then restart Best Photo Picker.",
+            extra="faces",
+        )
+    return FeatureUnavailableError(
+        "Face recognition unavailable \u2014 its license isn't accepted or the "
+        "SFace model couldn't be loaded. Check Settings \u2192 Models.",
+        extra="faces",
+    )
+
+
 @bp.post("/api/v1/faces/extract")
 @requires_local_app
 @with_face_lock
@@ -53,13 +74,7 @@ def api_faces_extract() -> tuple[Response, int]:
     if analysis is None:
         raise NotFoundError("No analysis data")
     if not face_recognition_available():
-        raise FeatureUnavailableError(
-            "Face recognition unavailable \u2014 the SFace model couldn't be loaded "
-            "and the dlib fallback isn't installed. Check Settings \u2192 Models "
-            "(SFace auto-downloads), or install the dlib extra: pip install "
-            "bppicker[faces].",
-            extra="faces",
-        )
+        raise _unavailable()
     if ctx.worker.is_alive:
         raise ConflictError(
             "Analysis in progress — wait for it to finish",
@@ -87,13 +102,7 @@ def api_faces_retry() -> tuple[Response, int]:
     if analysis is None:
         raise NotFoundError("No analysis data")
     if not face_recognition_available():
-        raise FeatureUnavailableError(
-            "Face recognition unavailable \u2014 the SFace model couldn't be loaded "
-            "and the dlib fallback isn't installed. Check Settings \u2192 Models "
-            "(SFace auto-downloads), or install the dlib extra: pip install "
-            "bppicker[faces].",
-            extra="faces",
-        )
+        raise _unavailable()
     if ctx.face_worker.is_alive:
         raise ConflictError("Face extraction already in progress")
     if ctx.worker.is_alive:
@@ -108,9 +117,11 @@ def api_faces_retry() -> tuple[Response, int]:
     # for a restart), nothing is wiped.
     from bpp.web.base_worker import raise_if_blocked
     from bpp.web.bp_install import no_install_during
+    from bpp.web.face_retry_preflight import refuse_if_extraction_cannot_run
 
     with no_install_during("face detection to restart"):
         raise_if_blocked(ctx.face_worker)
+        refuse_if_extraction_cannot_run(ctx.get_conn())
         _wipe_faces_and_restart(ctx, analysis)
     return jsonify({"status": "started"}), 202
 
@@ -160,7 +171,9 @@ def _wipe_faces_and_restart(ctx: Any, analysis: Any) -> None:
         from bpp.db.face_identity_remap import _snapshot_cluster_photos
         from bpp.db.face_name_placement import begin_switch
         from bpp.scoring.face_embed import embedding_method
+        from bpp.web.face_retry_preflight import keep_who_made_the_faces
 
+        keep_who_made_the_faces(conn)
         begin_switch(conn, embedding_method(conn), _snapshot_cluster_photos(conn))
         conn.execute("DELETE FROM face_embeddings")
         conn.commit()

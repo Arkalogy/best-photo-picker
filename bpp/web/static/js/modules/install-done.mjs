@@ -124,17 +124,43 @@ export function installEventError(msg) {
 }
 
 /**
+ * Why faces can't be grouped, and what to do about it (plain text).
+ * @returns {string}
+ */
+export function faceUnavailableText() {
+  /** @type {any} */
+  const win = window;
+  if (win.faceWaitingForRestart) {
+    return "Restart Best Photo Picker to finish installing face recognition.";
+  }
+  if (win.facePackagesMissing) {
+    return win.faceInstallable
+      ? "Face grouping isn't installed. The next analysis offers to install it."
+      : "Face grouping isn't installed. Run pip install 'bppicker[faces]', then restart.";
+  }
+  if (win.faceLicenseNeeded) {
+    return "Face recognition's license isn't accepted. Review it in Settings → Models.";
+  }
+  return "Face recognition isn't ready. Check Settings → Models on the computer running Best Photo Picker.";
+}
+
+/**
  * Show an install state from the server (GET /install/state's shape; the
  * page's first /status carries the same, so startup needs no second call).
  * @param {{restart_pending?: string[], face_installable?: boolean,
- *   face_license_needed?: boolean, install_blocked?: string,
+ *   face_license_needed?: boolean, face_packages_missing?: boolean,
+ *   face_recognition_available?: boolean, install_blocked?: string,
  *   interrupted?: string[], interrupted_keys?: string[]}} state
  * @returns {boolean} true when a restart is pending
  */
 export function applyInstallState(state) {
   /** @type {any} */
   const win = window;
+  if (state.face_recognition_available !== undefined) {
+    win.faceRecognitionAvailable = state.face_recognition_available;
+  }
   win.faceInstallable = !!state.face_installable;
+  win.facePackagesMissing = !!state.face_packages_missing;
   win.installBlocked = state.install_blocked || "";
   win.faceLicenseNeeded = !!state.face_license_needed;
   win.faceWaitingForRestart = (state.restart_pending || []).includes("faces");

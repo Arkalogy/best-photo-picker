@@ -324,3 +324,21 @@ class TestProducingModelIdMapping:
             embedder = get_embedder(method)
             assert producing_model_id_for(method) == embedder.registry_id
             assert get_entry(embedder.registry_id) is not None, method
+
+
+@pytest.mark.parametrize("preference", [None, "sface"])
+@pytest.mark.parametrize(("usable", "answer"), [(True, "sface"), (False, "dlib")])
+def test_naming_the_model_never_loads_it(preference, usable, answer) -> None:
+    """The status poll asks on a first analysis, before any face is
+    stored. Loading the model to answer downloaded it inside the request:
+    the page took the wait for a lost server and reloaded itself."""
+    from bpp.scoring import face_embed
+    from bpp.scoring.face_threshold import face_threshold, faces_method
+
+    conn = _make_settings_db(preference)
+    with (
+        patch.object(face_embed, "_get_sface_recognizer", side_effect=AssertionError("loaded")),
+        patch.object(face_embed, "_sface_available", return_value=usable),
+    ):
+        assert faces_method(conn) == answer
+        assert face_threshold(conn) > 0

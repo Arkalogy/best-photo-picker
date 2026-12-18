@@ -53,9 +53,9 @@ What is NOT treated as a sidecar:
 Import-time user choice
 -----------------------
 ``import_folder`` accepts ``import_live_photo_sidecars: bool`` (default
-``False``).  When False the sidecar files are filtered out at scan time
-and never written to disk.  When True they are imported, linked, and
-hidden from the grid via ``is_live_photo_sidecar = 1``.
+``False``).  When False the sidecar files whose picture matches their
+parent's are filtered out at scan time and never written to disk.  When
+True they are imported, linked, and hidden from the grid via ``is_live_photo_sidecar = 1``.
 
 The user's preference is stored in per-library settings under key
 ``"import_live_photo_sidecars"`` so it applies consistently to future
@@ -186,9 +186,8 @@ def detect_and_link_live_photo_sidecars(
         the same still frame).  Candidates lacking a phash on either side, or
         whose phash diverges, are left visible.  Pass this on any path that
         runs AFTER hashes exist (startup backfill, post-analyze) so the
-        filename heuristic can never silently drop a unique photo.  The
-        import-folder path leaves it ``False`` because it filters by filename
-        at scan time, before any hash is computed.
+        filename heuristic can never silently drop a unique photo.  Every
+        caller in the app does.
     """
     # Only names shaped like a sidecar (``…_N.ext``, one digit): every
     # iPhone photo has an underscore, so a broader pull would read the

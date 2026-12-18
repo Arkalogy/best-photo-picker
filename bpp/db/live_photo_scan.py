@@ -154,11 +154,18 @@ def _sidecar_candidate_pairs(image_paths: list[str], parent_alive) -> list[tuple
 
 
 def _confirm_sidecars_by_phash(
-    pairs: list[tuple[str, str]], compute_hashes, max_hamming: int, on_progress
+    pairs: list[tuple[str, str]],
+    compute_hashes,
+    max_hamming: int,
+    on_progress,
+    *,
+    give_up_early: bool = True,
 ) -> tuple[set[str], dict[str, tuple[int | None, int | None]]]:
     """Decode each distinct parent once and every candidate once; returns
     the confirmed candidate paths and the candidates' hashes (reused for
-    the sidecar records, so there is no second decode)."""
+    the sidecar records, so there is no second decode). ``give_up_early``
+    stops when few of the first ones match, where missing the rest only
+    costs time."""
     parent_hashes: dict[str, tuple[int | None, int | None]] = {}
     cand_hashes: dict[str, tuple[int | None, int | None]] = {}
     confirmed: set[str] = set()
@@ -167,7 +174,7 @@ def _confirm_sidecars_by_phash(
     # Only arm the early-abort probe when there's meaningfully more than one
     # probe slice to save — a library at or below the probe size is decoded in
     # full regardless (aborting would save nothing).
-    probe_active = len(pairs) > _SIDECAR_PROBE_SIZE
+    probe_active = give_up_early and len(pairs) > _SIDECAR_PROBE_SIZE
     for i, (cand_path, parent_path) in enumerate(pairs):
         # After the probe slice, bail if the confirm rate is too low to be a
         # Live-Photo library — the rest flow to scoring undecoded.
@@ -203,23 +210,30 @@ def _confirm_sidecars_by_phash(
     return confirmed, cand_hashes
 
 
-def filter_sidecar_paths(paths: list[str]) -> tuple[list[str], list[str]]:
+def filter_sidecar_paths(
+    paths: list[str], *, compute_hashes=None, on_progress=None, cancel_check=None
+) -> tuple[list[str], list[str]]:
     """Split a list of file paths into (non_sidecars, sidecars).
 
     Used at import scan time when ``import_live_photo_sidecars=False``
     to drop sidecar files before they are ever copied into the library.
 
-    Operates purely on filenames — no filesystem or DB access required.
-    A path is a sidecar candidate if its filename matches the ``_N.ext``
-    pattern.  Since we are filtering BEFORE import, we cannot verify
-    the parent exists in the library, so we use a conservative heuristic:
-    only filter if a corresponding parent path (same directory, parent
-    filename) is ALSO in the input list.  This avoids silently dropping
-    files when the user imports only the sidecar and not the parent.
+    A still is dropped only when its name matches the ``_N.ext`` pattern,
+    its parent (same directory, parent filename) is ALSO in the input
+    list, and the two show the same picture by perceptual hash. The name
+    alone is no proof: ``beach_1.jpg`` beside ``beach.jpg`` is usually
+    another photo. One that can't be compared is imported.
 
     A video named like a photo in the same folder (``IMG_4214.HEIC`` +
     ``IMG_4214.MOV``, how iPhone Live Photos export) is that photo's
-    motion clip and is skipped the same way.
+    motion clip and is skipped by name. A numbered clip with no still of
+    its own (``IMG_4214_1.MOV``) is imported: nothing here can show it to
+    be a copy rather than another video.
+
+    ``compute_hashes`` is ``(filepath) -> (dhash, ahash)``, as in
+    :func:`split_scan_for_confirmed_sidecars`. ``on_progress(done,
+    total)`` is called while pictures are compared; once
+    ``cancel_check()`` is true no more are opened.
 
     Returns:
         non_sidecars: paths to import normally
@@ -227,39 +241,99 @@ def filter_sidecar_paths(paths: list[str]) -> tuple[list[str], list[str]]:
     """
     from bpp.constants import PHOTO_EXTENSIONS, RAW_EXTENSIONS, VIDEO_EXTENSIONS
 
+    if compute_hashes is None:
+        from bpp.dedupe.phash import compute_hashes_from_file as compute_hashes
+
     stills = {
         (os.path.dirname(p), os.path.splitext(os.path.basename(p))[0].lower())
         for p in paths
         if os.path.splitext(p)[1].lower() in PHOTO_EXTENSIONS | RAW_EXTENSIONS
     }
-    # Build a set of (dir, lower_filename) for fast parent lookup
-    all_names: set[tuple[str, str]] = set()
-    for p in paths:
-        d = os.path.dirname(p)
-        f = os.path.basename(p).lower()
-        all_names.add((d, f))
+    sidecars = {
+        p
+        for p in paths
+        if os.path.splitext(p)[1].lower() in VIDEO_EXTENSIONS
+        and (os.path.dirname(p), os.path.splitext(os.path.basename(p))[0].lower()) in stills
+    }
+    pairs = [
+        (candidate, parent)
+        for candidate, parent in _sidecar_candidate_pairs(paths, None)
+        if os.path.splitext(candidate)[1].lower() not in VIDEO_EXTENSIONS
+    ]
+    if pairs:
 
-    non_sidecars: list[str] = []
-    sidecars: list[str] = []
+        def hashes(path: str) -> tuple[int | None, int | None]:
+            if cancel_check is not None and cancel_check():
+                return None, None
+            return compute_hashes(path)
 
-    for p in paths:
-        filename = os.path.basename(p)
-        stem, ext = os.path.splitext(filename)
-        if ext.lower() in VIDEO_EXTENSIONS and (os.path.dirname(p), stem.lower()) in stills:
-            sidecars.append(p)  # a Live Photo's motion clip
-            continue
-        result = is_live_photo_sidecar_filename(filename)
-        if result is None:
-            non_sidecars.append(p)
-            continue
-        parent_filename, _ = result
-        directory = os.path.dirname(p)
-        # Only skip if the parent is in the same import batch
-        if (directory, parent_filename.lower()) in all_names:
-            sidecars.append(p)
-        else:
-            # Parent not present — import the sidecar as a regular photo
-            # so the user doesn't lose it silently.
-            non_sidecars.append(p)
+        # Every pair: a companion missed here would be copied.
+        confirmed, _ = _confirm_sidecars_by_phash(
+            pairs, hashes, _SIDECAR_PHASH_MAX_HAMMING, on_progress, give_up_early=False
+        )
+        sidecars |= confirmed
+    return [p for p in paths if p not in sidecars], [p for p in paths if p in sidecars]
 
-    return non_sidecars, sidecars
+
+def hash_imported_sidecar_pairs(
+    conn, paths: list[str], *, compute_hashes=None, on_progress=None, cancel_check=None
+) -> int:
+    """Give the just-imported ``_N`` files and their parents their
+    perceptual hashes now, so the caller can link the companions (and hide
+    them) at once. Without hashes they stayed in the grid as photos until
+    a later pass computed them. Only rows that have no hash are written.
+    ``on_progress(done, total)`` is called per file; once ``cancel_check()``
+    is true no more are opened. Returns the number of files hashed."""
+    if compute_hashes is None:
+        from bpp.dedupe.phash import compute_hashes_from_file as compute_hashes
+
+    # Paired by the rows' names, as the linker does (a copy renamed on a
+    # name collision keeps its original name there), and with the rows
+    # already in the same folders: a companion can arrive after its
+    # photo, or the photo after its companion.
+    new = set(paths)
+    named: dict[str, str] = {}  # folder/original name -> the row's file
+    for folder in {os.path.dirname(p) for p in paths}:
+        rows_there = conn.execute(
+            "SELECT filepath, original_filename FROM photos WHERE filepath >= ? AND filepath < ?"
+            " AND deleted_at IS NULL AND is_live_photo_sidecar = 0",
+            (folder + os.sep, folder + chr(ord(os.sep) + 1)),
+        ).fetchall()
+        for filepath, original in rows_there:
+            if os.path.dirname(filepath) == folder:
+                named[os.path.join(folder, original or os.path.basename(filepath))] = filepath
+    pairs = [
+        (named[candidate], named[parent])
+        for candidate, parent in _sidecar_candidate_pairs(sorted(named), None)
+        if new & {named[candidate], named[parent]}
+    ]
+    todo = sorted({p for pair in pairs for p in pair})
+    rows = []
+    for done, path in enumerate(todo, 1):
+        if cancel_check is not None and cancel_check():
+            break
+        dhash, ahash = compute_hashes(path)
+        if dhash is not None and ahash is not None:
+            rows.append((dhash, ahash, path))
+        if on_progress is not None:
+            on_progress(done, len(todo))
+    conn.executemany(
+        "UPDATE photos SET phash = ?, ahash = ? WHERE filepath = ? AND phash IS NULL", rows
+    )
+    return len(rows)
+
+
+def link_imported_sidecars(
+    conn, paths: list[str], *, hash_first: bool, on_progress=None, cancel_check=None
+) -> bool:
+    """After an import: link the Live Photo sidecars whose picture matches
+    their parent's, and commit, so other connections (the page) see them
+    hidden. ``hash_first`` when sidecars were imported on request: they
+    have no hashes yet. Returns whether it was cancelled while comparing."""
+    from bpp.db.live_photo import detect_and_link_live_photo_sidecars
+
+    if hash_first:
+        hash_imported_sidecar_pairs(conn, paths, on_progress=on_progress, cancel_check=cancel_check)
+    detect_and_link_live_photo_sidecars(conn, require_phash_match=True)
+    conn.commit()
+    return bool(hash_first and cancel_check is not None and cancel_check())

@@ -42,7 +42,7 @@ def preflight_run_config(emit: EmitFn, config: dict[str, Any]) -> dict[str, Any]
 #: Run-only switches for models that have no Settings toggle: when the
 #: preflight turns one off, the run's subprocesses also refuse to try
 #: that download again (see apply_run_download_skips).
-_RUN_ONLY_DOWNLOADS = {"model_yunet": "opencv_yunet"}
+_RUN_ONLY_DOWNLOADS = {"model_yunet": "opencv_yunet", "model_sface": "sface_yunet"}
 
 
 def apply_run_download_skips(config: dict[str, Any]) -> None:
@@ -160,7 +160,10 @@ def _download_builtin_models(emit: EmitFn, model_toggles: dict[str, Any]) -> set
     mediapipe_ok = mediapipe_cpu_supported()
     if not mediapipe_ok:
         emit({"type": "warning", "message": MEDIAPIPE_CPU_WARNING})
-    for warn in [*ensure_mediapipe_models(), *ensure_sface_model()]:
+    sface_warnings = ensure_sface_model()
+    if sface_warnings:
+        failed.add("model_sface")
+    for warn in [*ensure_mediapipe_models(), *sface_warnings]:
         emit({"type": "warning", "message": warn})
     for key, model, warning in face.OPTIONAL_FACE_MODELS:
         if on(key) and model.cpu_unsupported():  # no download for a model this CPU can't run

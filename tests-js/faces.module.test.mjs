@@ -158,7 +158,7 @@ describe("startFaceExtraction", () => {
     /** @type {any} */ (window).faceRecognitionAvailable = false;
     await startFaceExtraction();
     expect(document.querySelector("#toast-container .toast.error")?.textContent).toContain(
-      "Face recognition requires"
+      "Check Settings → Models"
     );
   });
 

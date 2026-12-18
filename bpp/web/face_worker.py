@@ -322,8 +322,8 @@ class FaceWorker(BackgroundWorker):
 def prepare_face_models(emit: Any, config: dict[str, Any]) -> dict[str, Any]:
     """Fetch the face models the extraction will use (the ones switched
     on), with their warnings. Returns the config to extract with: a YuNet
-    that couldn't be fetched is off for this run, so the extraction
-    subprocess doesn't silently try the same download again."""
+    or SFace that couldn't be fetched is off for this run, so the
+    extraction subprocess doesn't silently try the same download again."""
     from bpp.scoring import face, face_yunet
     from bpp.scoring.face_embed import ensure_sface_model
     from bpp.scoring.toggles import toggles_from_config
@@ -331,9 +331,12 @@ def prepare_face_models(emit: Any, config: dict[str, Any]) -> dict[str, Any]:
 
     toggles = toggles_from_config(config)
     with announce_downloads(lambda message: emit({"type": "status", "message": message})):
-        warnings = [*face.ensure_face_models(toggles), *ensure_sface_model()]
-    for warn in warnings:
+        warnings = face.ensure_face_models(toggles)
+        sface_warnings = ensure_sface_model()
+    for warn in [*warnings, *sface_warnings]:
         emit({"type": "warning", "message": warn})
+    if sface_warnings:
+        config = {**config, "model_sface": False}
     if not _os.path.exists(face_yunet._YUNET_MODEL_PATH):
         return {**config, "model_yunet": False}
     return config

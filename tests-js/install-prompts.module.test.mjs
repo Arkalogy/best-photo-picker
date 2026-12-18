@@ -9,7 +9,11 @@ vi.mock("../bpp/web/static/js/modules/dialogs.mjs", async (importOriginal) => ({
 }));
 
 import { _promptFaceInstall } from "../bpp/web/static/js/modules/analysis-install.mjs";
-import { installAllowedNow, showInstallDone } from "../bpp/web/static/js/modules/install-done.mjs";
+import {
+  faceUnavailableText,
+  installAllowedNow,
+  showInstallDone,
+} from "../bpp/web/static/js/modules/install-done.mjs";
 import { _installInpaintModel } from "../bpp/web/static/js/modules/editor-inpaint.mjs";
 import { restartBanner, stubState, toasts, useInstallDom } from "./_install-helpers.mjs";
 
@@ -41,6 +45,28 @@ describe("face install prompt wording", () => {
     void _promptFaceInstall();
     const text = document.getElementById("confirm-overlay")?.textContent || "";
     expect(text).toContain("Restart Best Photo Picker to finish installing face recognition");
+  });
+});
+
+describe("why faces can't be grouped", () => {
+  const FLAGS = [
+    "faceWaitingForRestart",
+    "facePackagesMissing",
+    "faceInstallable",
+    "faceLicenseNeeded",
+  ];
+  const win = /** @type {any} */ (window);
+  afterEach(() => FLAGS.forEach((f) => delete win[f]));
+
+  it.each([
+    [["faceWaitingForRestart", "facePackagesMissing"], "Restart Best Photo Picker"],
+    [["facePackagesMissing", "faceInstallable"], "The next analysis offers to install it"],
+    [["facePackagesMissing"], "pip install 'bppicker[faces]'"],
+    [["faceLicenseNeeded"], "license isn't accepted"],
+    [[], "Check Settings → Models"],
+  ])("%j", (set, text) => {
+    FLAGS.forEach((f) => (win[f] = set.includes(f)));
+    expect(faceUnavailableText()).toContain(text);
   });
 });
 

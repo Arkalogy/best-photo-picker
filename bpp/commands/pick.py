@@ -203,7 +203,9 @@ def _export(
     """Export the selection; returns how many files were refused for
     being outside ``source_roots``."""
     from bpp.output.export import export_selected
+    from bpp.output.export_repeat import warn_if_repeated
 
+    warn_if_repeated(out_dir)
     quality_map = {
         "original": ("original", None, 85),
         "high": ("jpeg", None, 92),

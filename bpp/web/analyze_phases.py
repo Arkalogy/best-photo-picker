@@ -39,7 +39,14 @@ def run_face_phase(
     memory recovery when the child exits.
     """
     from bpp.db.dialect import dialect
+    from bpp.scoring.face_embed import embedding_method
     from bpp.web.analyze_face_extract import run_face_extraction_subprocess
+
+    if config.get("model_sface") is False and embedding_method(conn, load=False) == "sface":
+        # Its download failed, and the preflight said so. The library's
+        # faces stay as they are; the next analysis fetches it again.
+        log.warning("Face step skipped: the face recognition model couldn't be downloaded")
+        return 0, 0
 
     with_faces = [a for a in valid if (a.get("face_count") or 0) > 0]
     face_total = len(with_faces)

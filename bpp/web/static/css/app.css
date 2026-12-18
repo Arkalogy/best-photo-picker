@@ -4201,12 +4201,19 @@
   .confirm-dialog {
     background: var(--surface-raised); border: 1px solid var(--border-light);
     border-radius: var(--radius-lg); padding: 20px 24px; max-width: 340px; width: 90%;
+    /* Long content (the first run's model licenses) scrolls in the window. */
+    max-height: calc(100dvh - 32px); overflow-y: auto;
     box-shadow: var(--shadow-lg);
     transform: scale(0.95); transition: transform 0.15s;
   }
   .confirm-overlay.visible .confirm-dialog { transform: scale(1); }
   .confirm-dialog p { font-size: 14px; color: var(--text); margin: 0 0 16px; line-height: 1.4; }
-  .confirm-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  /* Stays in view while a long dialog scrolls under it. */
+  .confirm-actions {
+    display: flex; gap: 8px; justify-content: flex-end;
+    position: sticky; bottom: -20px; z-index: 1;
+    margin: 0 -24px -20px; padding: 8px 24px 20px; background: var(--surface-raised);
+  }
   .confirm-actions button {
     padding: 6px 16px; border-radius: var(--radius-md); font-size: 13px; font-weight: 500;
     cursor: pointer; border: 1px solid var(--border); background: transparent; color: var(--text2);

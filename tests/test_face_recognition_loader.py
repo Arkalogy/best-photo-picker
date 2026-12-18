@@ -49,7 +49,7 @@ def test_missing_package_is_quietly_unavailable(tmp_path, monkeypatch):
         loader._reset_for_tests()
 
 
-def test_faces_extra_pins_setuptools_for_pkg_resources():
+def test_dlib_extra_pins_setuptools_for_pkg_resources():
     import pathlib
     import tomllib
 
@@ -57,7 +57,7 @@ def test_faces_extra_pins_setuptools_for_pkg_resources():
     extras = tomllib.loads((root / "pyproject.toml").read_text())["project"][
         "optional-dependencies"
     ]
-    assert "setuptools<81" in extras["faces"]
+    assert "setuptools<81" in extras["dlib"]
 
 
 @pytest.fixture

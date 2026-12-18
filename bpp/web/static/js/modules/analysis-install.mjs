@@ -4,7 +4,7 @@
  *
  * Extracted from analysis.mjs during the v0.1 cleanup. Owns the two
  * helper functions called from the "Reanalyze" path when the user
- * doesn't have `bppicker[faces]` installed yet:
+ * doesn't have what `bppicker[faces]` installs yet:
  *
  *   * _promptFaceInstall — confirm overlay with "Skip faces" /
  *     "Install faces" buttons (the latter only if the install path is
@@ -20,6 +20,7 @@ import { apiFetch } from "./api-client.mjs";
 import { esc } from "./text-format.mjs";
 import { appConfirm, _setConfirmResolve, _showConfirmOverlay } from "./dialogs.mjs";
 import {
+  faceUnavailableText,
   followInstall,
   installAllowedNow,
   showInstallDone,
@@ -44,16 +45,16 @@ export function _promptFaceInstall() {
       ? "Install now to detect and group people in your photos, or continue without face grouping."
       : win.faceWaitingForRestart
         ? "Restart Best Photo Picker to finish installing face recognition."
-        : win.faceLicenseNeeded
-          ? "Face recognition is installed but its license isn't accepted — review it in Settings → Models, then try again."
+        : win.faceLicenseNeeded && !win.facePackagesMissing
+          ? esc(faceUnavailableText())
           : win.installBlocked
             ? `Face recognition can't be installed right now: ${esc(win.installBlocked)}.`
             : win.installRestartPending?.length
               ? "Restart Best Photo Picker to finish a recent install, then you can install face recognition."
-              : "To enable: pip install bppicker[faces], then restart.";
+              : esc(faceUnavailableText());
     const title = win.interruptedInstalls?.includes("faces")
       ? "The face recognition install didn't finish."
-      : "Face grouping is not installed.";
+      : "Face grouping is off.";
     const html = `<p>${title}</p>
       <p class="confirm-sub">${sub}</p>
       <div class="confirm-actions">

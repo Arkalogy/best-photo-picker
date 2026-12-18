@@ -217,6 +217,9 @@ def do_select(args: argparse.Namespace) -> int:
         log.info("[dry-run] Would export %d photos to %s", len(selected), outdir)
         return 0
 
+    from bpp.output.export_repeat import warn_if_repeated
+
+    warn_if_repeated(outdir)
     with timer.section("export"):
         result = export_selected(
             selected,

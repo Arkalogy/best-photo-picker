@@ -46,6 +46,8 @@ class ImportResult:
     adopted: int = 0
     #: the copy stopped at the caller's cancel; rows so far are kept
     cancelled: bool = False
+    #: Live Photo companions (and motion clips) left out of the copy
+    sidecars_skipped: int = 0
 
 
 #: Rows are written every this many copied files, so a kill mid-import
@@ -109,6 +111,7 @@ def import_folder(
     on_progress: Callable[[int, int, str, str], None] | None = None,
     import_live_photo_sidecars: bool = False,
     cancel_check: Callable[[], bool] | None = None,
+    on_compare: Callable[[int, int], None] | None = None,
 ) -> ImportResult:
     """Import photos from source_dir into the library.
 
@@ -123,8 +126,9 @@ def import_folder(
 
     import_live_photo_sidecars controls whether iPhone Live Photo motion
     sidecars (IMG_xxxx_1.HEIC / IMG_xxxx_1.JPG) are imported at all.
-    Default False — sidecars are silently skipped at scan time when a
-    corresponding parent file is present in the same source directory.
+    Default False — a sidecar whose parent is in the same source folder
+    and shows the same picture is left out (``result.sidecars_skipped``
+    counts them; ``on_compare(done, total)`` runs while they are compared).
     When True, sidecars are imported and linked (is_live_photo_sidecar=1)
     but remain hidden from the grid and smart albums.
     See bpp/db/live_photo.py for the full detection assumptions.
@@ -157,6 +161,7 @@ def import_folder(
             on_progress,
             import_live_photo_sidecars,
             cancel_check,
+            on_compare,
         )
 
 
@@ -169,13 +174,12 @@ def _import_into(
     on_progress: Callable[[int, int, str, str], None] | None,
     import_live_photo_sidecars: bool,
     cancel_check: Callable[[], bool] | None,
+    on_compare: Callable[[int, int], None] | None,
 ) -> ImportResult:
     """The scan, copy and record loop of :func:`import_folder`, run with
     the batch folder marked as active."""
-    from bpp.db.live_photo import (
-        detect_and_link_live_photo_sidecars,
-        filter_sidecar_paths,
-    )
+    from bpp.db.live_photo import filter_sidecar_paths
+    from bpp.db.live_photo_scan import link_imported_sidecars
 
     # The library being imported into is never a source (when the user
     # imports ~/Pictures and the library is ~/Pictures/BestPhotoPicker):
@@ -185,8 +189,11 @@ def _import_into(
         source_dir, extensions=extensions, recursive=True, skip_paths=[library_root]
     )
 
+    skipped_sidecars: list[str] = []
     if not import_live_photo_sidecars:
-        images, skipped_sidecars = filter_sidecar_paths(images)
+        images, skipped_sidecars = filter_sidecar_paths(
+            images, on_progress=on_compare, cancel_check=cancel_check
+        )
         if skipped_sidecars:
             log.info(
                 "Import scan: skipped %d Live Photo sidecar(s) "
@@ -201,7 +208,7 @@ def _import_into(
         source_dir,
         batch_name,
     )
-    result = ImportResult(batch_name=batch_name)
+    result = ImportResult(batch_name=batch_name, sidecars_skipped=len(skipped_sidecars))
 
     # Within-batch dedup set: hashes of photos imported in *this* call.
     # Cross-batch dedup is handled by an indexed SELECT per source file
@@ -259,11 +266,14 @@ def _import_into(
                 )
 
     if result.imported_paths:
-        # Link any Live Photo sidecars that came in with this batch.
-        # Runs even when import_live_photo_sidecars=False because the
-        # library may already contain unlinked sidecars from a prior
-        # import that pre-dates this feature.
-        detect_and_link_live_photo_sidecars(conn)
+        if link_imported_sidecars(
+            conn,
+            result.imported_paths,
+            hash_first=import_live_photo_sidecars and not result.cancelled,
+            on_progress=on_compare,
+            cancel_check=cancel_check,
+        ):
+            result.cancelled = True  # stopped while comparing pictures
         _dispatch_post_import(conn, result.imported_paths)
 
     # Always log the import outcome (not just when something was
