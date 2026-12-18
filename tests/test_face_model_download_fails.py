@@ -21,6 +21,15 @@ def _no_skipped_downloads(monkeypatch):
     monkeypatch.setenv("BPP_SKIP_DOWNLOADS", "")
 
 
+def _sface_file(monkeypatch, path) -> None:
+    """SFace can run in this build; its model file is (or would be) at ``path``."""
+    from bpp.scoring import face_embed  # first: the two import each other
+    from bpp.scoring import face_embed_sface_runtime as runtime
+
+    monkeypatch.setattr(runtime, "_SFACE_MODEL_PATH", str(path))
+    monkeypatch.setattr(face_embed, "_sface_available", lambda: True)
+
+
 def _library() -> sqlite3.Connection:
     conn = sqlite3.connect(":memory:")
     conn.execute("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)")
@@ -64,7 +73,9 @@ def test_a_dropped_face_model_download_does_not_stop_the_analysis(tmp_path, monk
 
 
 @pytest.mark.parametrize("license_blocked", [False, True])
-def test_a_failed_download_does_not_make_dlib_the_librarys_model(monkeypatch, license_blocked):
+def test_a_failed_download_does_not_make_dlib_the_librarys_model(
+    tmp_path, monkeypatch, license_blocked
+):
     """The next analysis has to fetch SFace again, not find dlib recorded.
     With SFace's license not accepted, dlib is a fair choice."""
     from bpp.errors import BppError
@@ -72,6 +83,7 @@ def test_a_failed_download_does_not_make_dlib_the_librarys_model(monkeypatch, li
 
     conn = _library()
     monkeypatch.setattr(phases, "embedding_method", lambda conn: "dlib")
+    _sface_file(monkeypatch, tmp_path / "gone.onnx")
     monkeypatch.setattr("bpp.registry.policy.is_load_blocked", lambda _id: license_blocked)
     if license_blocked:
         assert phases.MethodReconcilerPhase._resolve(conn) == "dlib"
@@ -94,26 +106,59 @@ def test_the_face_step_does_not_repeat_a_failed_face_model_download(monkeypatch)
     assert {"type": "warning", "message": "no model"} in said
 
 
-@pytest.mark.parametrize(("on_disk", "maker"), [(True, "sface"), (False, "dlib")])
-def test_unmarked_faces_are_not_credited_to_a_model_that_was_never_here(
-    tmp_path, monkeypatch, on_disk, maker
-):
-    """A pick records who made the stored faces. Crediting dlib's to SFace
-    would mix the two models' faces in the next analysis."""
-    from bpp.scoring import face_embed
-    from bpp.scoring.face_threshold import remember_faces_method
-
-    conn = _library()
-    file = tmp_path / "sface.onnx"
-    if on_disk:
-        file.write_bytes(b"model")
-    monkeypatch.setattr(face_embed, "_SFACE_MODEL_PATH", str(file))
-    monkeypatch.setattr(face_embed, "_sface_available", lambda: True)
+def _faces(conn) -> None:
     conn.execute("CREATE TABLE face_embeddings (id INTEGER PRIMARY KEY, producing_model_id TEXT)")
     conn.execute("INSERT INTO face_embeddings (producing_model_id) VALUES (NULL)")
+
+
+@pytest.mark.parametrize(
+    ("setting", "maker"), [("sface", "sface"), ("dlib", "dlib"), (None, "unknown")]
+)
+def test_who_made_unmarked_faces_is_never_guessed_from_the_files_here(
+    tmp_path, monkeypatch, setting, maker
+):
+    """A pick records who made the stored faces. A model file that isn't
+    on this computer (a cleared cache, another computer) says nothing
+    about that: a wrong record mixes two models' faces in the next
+    analysis. With nothing to go on, the faces are made again."""
+    from bpp.scoring.face_threshold import faces_method, remember_faces_method
+
+    conn = _library()
+    _sface_file(monkeypatch, tmp_path / "gone.onnx")
+    _faces(conn)
+    if setting:
+        conn.execute("INSERT INTO settings VALUES ('face_embedding_method', ?)", (setting,))
+        assert faces_method(conn) == setting
     remember_faces_method(conn)
     key = "face_embedding_method_extracted"
     assert conn.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()[0] == maker
+
+
+@pytest.mark.parametrize(
+    ("made_by", "on_disk", "waiting"),
+    [(None, False, "sface"), ("dlib", False, None), (None, True, None)],
+)
+def test_dlib_is_refused_only_while_the_default_model_is_still_to_come(
+    tmp_path, monkeypatch, made_by, on_disk, waiting
+):
+    """A library whose faces are dlib's, or a computer where the default
+    model is present and can't run, keeps analysing with dlib."""
+    from bpp.web.face_phase_classes import _default_waiting_for_its_file
+
+    conn = _library()
+    _faces(conn)
+    file = tmp_path / "sface.onnx"
+    if on_disk:
+        file.write_bytes(b"model")
+    _sface_file(monkeypatch, file)
+    # The failed load that leads here leaves SFace marked unavailable.
+    monkeypatch.setattr("bpp.scoring.face_embed._sface_available", lambda: False)
+    monkeypatch.setattr("bpp.registry.policy.is_load_blocked", lambda _id: False)
+    if made_by:
+        conn.execute(
+            "INSERT INTO settings VALUES ('face_embedding_method_extracted', ?)", (made_by,)
+        )
+    assert _default_waiting_for_its_file(conn, "dlib") == waiting
 
 
 @pytest.mark.parametrize(("picked", "skipped"), [(None, True), ("sface", True), ("dlib", False)])

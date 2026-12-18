@@ -140,6 +140,11 @@ def _ensure_sface_model() -> bool:
         return False
 
 
+def sface_file_present() -> bool:
+    """Whether the SFace model file is on this computer (no download)."""
+    return os.path.exists(_SFACE_MODEL_PATH)
+
+
 def _sface_available() -> bool:
     """Whether SFace can be used: not blocked by the license gate, and
     the model file is present or fetchable (OpenCV has the class)."""

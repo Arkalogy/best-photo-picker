@@ -11,7 +11,6 @@ a switch never inherits the old model's pick.
 
 from __future__ import annotations
 
-import os
 import sqlite3
 
 from bpp.constants import FACE_CLUSTER_THRESHOLD_FALLBACK
@@ -47,34 +46,42 @@ def _producer_method(conn: sqlite3.Connection) -> str | None:
     return by_registry.get(row[0], row[0])
 
 
-def _has_faces(conn: sqlite3.Connection) -> bool:
-    try:
-        return conn.execute("SELECT 1 FROM face_embeddings LIMIT 1").fetchone() is not None
-    except sqlite3.OperationalError:
-        return False  # no such table yet
+#: Recorded for stored faces whose model can't be told. It is no model's
+#: name, so the next analysis makes the faces again instead of mixing
+#: them with another model's.
+UNKNOWN_METHOD = "unknown"
 
 
-def faces_method(conn: sqlite3.Connection) -> str:
-    """The embedder that made the library's stored faces: the one analysis
-    recorded; for a library from before that record, the producer the
-    faces carry, else the active one (``remember_faces_method`` pins it
-    before a model pick can change that). Never the model picked for the
-    next analysis."""
+def faces_evidence(conn: sqlite3.Connection) -> str | None:
+    """The embedder the stored faces were made with, as far as the library
+    itself says: the method analysis recorded, the producer the faces
+    carry, or, while there are faces, the ``face_embedding_method``
+    setting (every extraction wrote it, also before the other two
+    existed; Settings records the method before it changes that setting).
+    Never a guess from which model files happen to be on this computer
+    today."""
     recorded = _setting(conn, _EXTRACTED_METHOD_KEY)
     if recorded:
         return recorded
     try:
         producer = _producer_method(conn)
+        has_faces = conn.execute("SELECT 1 FROM face_embeddings LIMIT 1").fetchone()
     except sqlite3.OperationalError:
-        producer = None  # a schema without the column
-    if producer:
-        return producer
-    from bpp.scoring import face_embed
+        return None  # a schema without the table or the column
+    return producer or (_setting(conn, "face_embedding_method") if has_faces else None)
 
-    method = face_embed.embedding_method(conn, load=False)  # asked by every status poll
-    if method == "sface" and not os.path.exists(face_embed._SFACE_MODEL_PATH) and _has_faces(conn):
-        return "dlib"  # SFace was never here: it can't have made these faces
-    return method
+
+def faces_method(conn: sqlite3.Connection) -> str:
+    """The embedder that made the library's stored faces (see
+    :func:`faces_evidence`); for a library that says nothing, the one the next
+    analysis would use, named without loading it (every status poll asks).
+    Never the model picked for the next analysis."""
+    known = faces_evidence(conn)
+    if known:
+        return known
+    from bpp.scoring.face_embed import embedding_method
+
+    return embedding_method(conn, load=False)
 
 
 def remember_faces_method(conn: sqlite3.Connection) -> None:
@@ -88,7 +95,7 @@ def remember_faces_method(conn: sqlite3.Connection) -> None:
         return  # no faces: the next analysis records its own
     conn.execute(
         "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
-        (_EXTRACTED_METHOD_KEY, faces_method(conn)),
+        (_EXTRACTED_METHOD_KEY, faces_evidence(conn) or UNKNOWN_METHOD),
     )
 
 

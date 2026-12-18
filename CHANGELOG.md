@@ -36,6 +36,9 @@ this project follows [Semantic Versioning](https://semver.org/).
 - **A model download that breaks off no longer stops the analysis.** It
   was taken for a tampered file. The analysis now says so, goes on
   without that model and fetches it the next time.
+- **Re-extract faces no longer deletes the faces when the face model
+  can't run.** It deleted them first and then stopped. It now checks
+  first, and says what is missing.
 - **The first analysis no longer says faces aren't installed** right after
   you accept the face model's license.
 - **Import no longer skips photos named like "beach_1.jpg"** when
