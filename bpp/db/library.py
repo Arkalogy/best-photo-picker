@@ -178,10 +178,8 @@ def _import_into(
 ) -> ImportResult:
     """The scan, copy and record loop of :func:`import_folder`, run with
     the batch folder marked as active."""
-    from bpp.db.live_photo import (
-        detect_and_link_live_photo_sidecars,
-        filter_sidecar_paths,
-    )
+    from bpp.db.live_photo import filter_sidecar_paths
+    from bpp.db.live_photo_scan import link_imported_sidecars
 
     # The library being imported into is never a source (when the user
     # imports ~/Pictures and the library is ~/Pictures/BestPhotoPicker):
@@ -268,9 +266,14 @@ def _import_into(
                 )
 
     if result.imported_paths:
-        # Link Live Photo sidecars whose picture matches their parent's. New
-        # rows have no hashes yet (the app links those once it computes them).
-        detect_and_link_live_photo_sidecars(conn, require_phash_match=True)
+        if link_imported_sidecars(
+            conn,
+            result.imported_paths,
+            hash_first=import_live_photo_sidecars and not result.cancelled,
+            on_progress=on_compare,
+            cancel_check=cancel_check,
+        ):
+            result.cancelled = True  # stopped while comparing pictures
         _dispatch_post_import(conn, result.imported_paths)
 
     # Always log the import outcome (not just when something was
