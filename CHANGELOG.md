@@ -6,6 +6,8 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.2] — 2026-12-17
+
 ### Changed
 - **Exporting to the same folder again makes a new folder inside it.**
   The second export used to land beside the first, so photos you had
@@ -824,7 +826,8 @@ External calls are limited to documented features:
   desktop wrapper currently builds only the macOS bundle.
 - Python 3.11 only (CI tests this version; 3.12+ is unvalidated).
 
-[Unreleased]: https://github.com/Arkalogy/best-photo-picker/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/Arkalogy/best-photo-picker/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.3.2
 [0.3.1]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.3.0
 [0.2.5]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.2.5
