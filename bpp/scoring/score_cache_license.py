@@ -123,14 +123,31 @@ def _switched_on(model_id: str, model_toggles: dict[str, Any]) -> bool:
     return switch is None or bool(model_toggles.get(switch, True))
 
 
-def with_license_stamp(result: dict[str, Any], refused: frozenset[str]) -> dict[str, Any]:
+def with_license_stamp(
+    result: dict[str, Any],
+    refused: frozenset[str],
+    earlier: dict[str, Any] | None = None,
+    model_toggles: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """A copy of ``result`` to cache, marked with the models that were
     ``refused`` when its scoring started and the allowed ones whose file
-    is still missing now that it has ended."""
+    is still missing now that it has ended.
+
+    ``earlier`` are the marks of the result this one replaces. A model
+    named there that is switched off for this run still took no part in
+    it, so its mark is kept: the result is scored again once that model
+    is switched on."""
+    toggles = model_toggles or {}
+    still_out = {
+        m
+        for key in (STAMP_KEY, MISSING_KEY)
+        for m in (earlier or {}).get(key) or []
+        if isinstance(m, str) and not _switched_on(m, toggles)
+    }
     return {
         **result,
         STAMP_KEY: sorted(refused),
-        MISSING_KEY: sorted(_missing_models() - refused),
+        MISSING_KEY: sorted((_missing_models() | still_out) - refused),
     }
 
 

@@ -264,3 +264,38 @@ def test_correcting_a_cached_date_keeps_the_marks(
     key = aggregate._cache_key(args[0])
     saved = aggregate._get_cached(args[2], *key)
     assert "opencv_yunet" in saved[scl.STAMP_KEY], "the saved score forgot what it lacks"
+
+
+def test_a_model_still_switched_off_is_not_forgotten_by_a_rescore(tmp_path, monkeypatch):
+    """Two downloads failed; both files arrive while one model is off. The
+    rescore for the other kept no mark for it, so switching it on later
+    reused the score made without it."""
+    photo = tmp_path / "photo.jpg"
+    Image.new("RGB", (16, 16), "red").save(photo)
+    db = str(tmp_path / "cache.db")
+    aggregate.init_analysis_db(db)
+    missing = {"mediapipe_pose_landmarker_lite", "ultralytics_yolov11n_pets"}
+    calls: list[dict] = []
+    monkeypatch.setattr(scl, "_refused", lambda: (frozenset(), True))
+    monkeypatch.setattr(
+        scl,
+        "_missing_models",
+        lambda ids=None: frozenset(missing if ids is None else missing & ids),
+    )
+
+    def scorer(path, _side, _confidence, toggles, **_kw):
+        calls.append(dict(toggles))
+        return {"filepath": path, "date_source": "exif", "pose": toggles["model_pose"]}
+
+    monkeypatch.setattr(aggregate, "analyze_single_image", scorer)
+
+    def run(pose: bool, pets: bool):
+        toggles = {"model_pose": pose, "model_pets": pets}
+        return aggregate.process_one((str(photo), 1024, db, 0.5, toggles))
+
+    run(False, False)
+    missing.clear()
+    run(False, True)
+    assert run(True, True)["pose"] is True
+    assert len(calls) == 3, calls
+    assert run(True, True)["pose"] is True and len(calls) == 3, "then it is cached"

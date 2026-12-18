@@ -6,13 +6,15 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.2] — 2026-12-17
+
 ### Changed
 - **Exporting to the same folder again makes a new folder inside it.**
   The second export used to land beside the first, so photos you had
   since removed from your picks stayed in the folder you share. The new
   one now gets its own dated folder, and the earlier export is left as it
-  is. Trying an interrupted export of the same photos again still
-  finishes it in place. `bpp run`, `select` and `pick` still write to the folder you name,
+  is, zip bundles included. Trying an interrupted export of the same
+  photos again with the same options still finishes it in place. `bpp run`, `select` and `pick` still write to the folder you name,
   and say when it already holds an export.
 
 ### Added
@@ -36,6 +38,9 @@ this project follows [Semantic Versioning](https://semver.org/).
 - **A model download that breaks off no longer stops the analysis.** It
   was taken for a tampered file. The analysis now says so, goes on
   without that model and fetches it the next time.
+- **Re-extract faces no longer deletes the faces when the face model
+  can't run.** It deleted them first and then stopped. It now checks
+  first, and says what is missing.
 - **The first analysis no longer says faces aren't installed** right after
   you accept the face model's license.
 - **Import no longer skips photos named like "beach_1.jpg"** when
@@ -821,7 +826,8 @@ External calls are limited to documented features:
   desktop wrapper currently builds only the macOS bundle.
 - Python 3.11 only (CI tests this version; 3.12+ is unvalidated).
 
-[Unreleased]: https://github.com/Arkalogy/best-photo-picker/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/Arkalogy/best-photo-picker/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.3.2
 [0.3.1]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.3.0
 [0.2.5]: https://github.com/Arkalogy/best-photo-picker/releases/tag/v0.2.5

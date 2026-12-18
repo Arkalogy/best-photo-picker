@@ -273,3 +273,67 @@ def filter_sidecar_paths(
         )
         sidecars |= confirmed
     return [p for p in paths if p not in sidecars], [p for p in paths if p in sidecars]
+
+
+def hash_imported_sidecar_pairs(
+    conn, paths: list[str], *, compute_hashes=None, on_progress=None, cancel_check=None
+) -> int:
+    """Give the just-imported ``_N`` files and their parents their
+    perceptual hashes now, so the caller can link the companions (and hide
+    them) at once. Without hashes they stayed in the grid as photos until
+    a later pass computed them. Only rows that have no hash are written.
+    ``on_progress(done, total)`` is called per file; once ``cancel_check()``
+    is true no more are opened. Returns the number of files hashed."""
+    if compute_hashes is None:
+        from bpp.dedupe.phash import compute_hashes_from_file as compute_hashes
+
+    # Paired by the rows' names, as the linker does (a copy renamed on a
+    # name collision keeps its original name there), and with the rows
+    # already in the same folders: a companion can arrive after its
+    # photo, or the photo after its companion.
+    new = set(paths)
+    named: dict[str, str] = {}  # folder/original name -> the row's file
+    for folder in {os.path.dirname(p) for p in paths}:
+        rows_there = conn.execute(
+            "SELECT filepath, original_filename FROM photos WHERE filepath >= ? AND filepath < ?"
+            " AND deleted_at IS NULL AND is_live_photo_sidecar = 0",
+            (folder + os.sep, folder + chr(ord(os.sep) + 1)),
+        ).fetchall()
+        for filepath, original in rows_there:
+            if os.path.dirname(filepath) == folder:
+                named[os.path.join(folder, original or os.path.basename(filepath))] = filepath
+    pairs = [
+        (named[candidate], named[parent])
+        for candidate, parent in _sidecar_candidate_pairs(sorted(named), None)
+        if new & {named[candidate], named[parent]}
+    ]
+    todo = sorted({p for pair in pairs for p in pair})
+    rows = []
+    for done, path in enumerate(todo, 1):
+        if cancel_check is not None and cancel_check():
+            break
+        dhash, ahash = compute_hashes(path)
+        if dhash is not None and ahash is not None:
+            rows.append((dhash, ahash, path))
+        if on_progress is not None:
+            on_progress(done, len(todo))
+    conn.executemany(
+        "UPDATE photos SET phash = ?, ahash = ? WHERE filepath = ? AND phash IS NULL", rows
+    )
+    return len(rows)
+
+
+def link_imported_sidecars(
+    conn, paths: list[str], *, hash_first: bool, on_progress=None, cancel_check=None
+) -> bool:
+    """After an import: link the Live Photo sidecars whose picture matches
+    their parent's, and commit, so other connections (the page) see them
+    hidden. ``hash_first`` when sidecars were imported on request: they
+    have no hashes yet. Returns whether it was cancelled while comparing."""
+    from bpp.db.live_photo import detect_and_link_live_photo_sidecars
+
+    if hash_first:
+        hash_imported_sidecar_pairs(conn, paths, on_progress=on_progress, cancel_check=cancel_check)
+    detect_and_link_live_photo_sidecars(conn, require_phash_match=True)
+    conn.commit()
+    return bool(hash_first and cancel_check is not None and cancel_check())

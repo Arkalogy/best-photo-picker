@@ -117,9 +117,11 @@ def api_faces_retry() -> tuple[Response, int]:
     # for a restart), nothing is wiped.
     from bpp.web.base_worker import raise_if_blocked
     from bpp.web.bp_install import no_install_during
+    from bpp.web.face_retry_preflight import refuse_if_extraction_cannot_run
 
     with no_install_during("face detection to restart"):
         raise_if_blocked(ctx.face_worker)
+        refuse_if_extraction_cannot_run(ctx.get_conn())
         _wipe_faces_and_restart(ctx, analysis)
     return jsonify({"status": "started"}), 202
 
@@ -169,7 +171,9 @@ def _wipe_faces_and_restart(ctx: Any, analysis: Any) -> None:
         from bpp.db.face_identity_remap import _snapshot_cluster_photos
         from bpp.db.face_name_placement import begin_switch
         from bpp.scoring.face_embed import embedding_method
+        from bpp.web.face_retry_preflight import keep_who_made_the_faces
 
+        keep_who_made_the_faces(conn)
         begin_switch(conn, embedding_method(conn), _snapshot_cluster_photos(conn))
         conn.execute("DELETE FROM face_embeddings")
         conn.commit()

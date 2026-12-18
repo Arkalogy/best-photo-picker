@@ -105,3 +105,77 @@ def test_companions_after_many_other_numbered_photos_are_still_left_out():
 
     _keep, skipped = scan.filter_sidecar_paths(others + live, compute_hashes=hashes)
     assert skipped == ["/p/z_1.jpg"]
+
+
+def test_a_companion_imported_on_request_is_hidden_right_away(library, source):
+    """It stayed in the grid as a photo until a later analysis."""
+    conn, root = library
+    _picture(source / "IMG_4214.jpg", 1)
+    shutil.copy(source / "IMG_4214.jpg", source / "IMG_4214_1.jpg")
+    with open(source / "IMG_4214_1.jpg", "ab") as f:
+        f.write(b"x")  # other bytes, same picture: not a duplicate by checksum
+    _picture(source / "beach.jpg", 2)
+    _picture(source / "beach_1.jpg", 3)
+    result = import_folder(conn, str(source), root, import_live_photo_sidecars=True)
+    assert result.imported == 4
+    assert _visible(conn) == ["IMG_4214.jpg", "beach.jpg", "beach_1.jpg"]
+
+
+def _companion(source, name: str) -> None:
+    """The same picture as ``IMG_4214.jpg`` in other bytes."""
+    shutil.copy(source / "IMG_4214.jpg", source / name)
+    with open(source / name, "ab") as f:
+        f.write(b"x")
+
+
+def test_the_hidden_companion_is_saved_for_every_reader(library, source):
+    """The page reads on another connection: the link was not committed."""
+    import sqlite3
+
+    conn, root = library
+    _picture(source / "IMG_4214.jpg", 1)
+    _companion(source, "IMG_4214_1.jpg")
+    import_folder(conn, str(source), root, import_live_photo_sidecars=True)
+    other = sqlite3.connect(os.path.join(root, "data", "photopicker.db"))
+    try:
+        assert _visible(other) == ["IMG_4214.jpg"]
+    finally:
+        other.close()
+
+
+def test_a_companion_that_arrives_after_its_photo_is_hidden_too(library, source):
+    conn, root = library
+    _picture(source / "IMG_4214.jpg", 1)
+    import_folder(conn, str(source), root, import_live_photo_sidecars=True)
+    _companion(source, "IMG_4214_1.jpg")
+    result = import_folder(conn, str(source), root, import_live_photo_sidecars=True)
+    assert result.imported == 1
+    assert _visible(conn) == ["IMG_4214.jpg"]
+
+
+def test_a_companion_renamed_on_arrival_is_still_matched_to_its_photo(library, source):
+    """A stray file had its name in the library folder, so its copy got
+    another name: the pair is found by the names the rows keep."""
+    conn, root = library
+    _picture(source / "IMG_4214.jpg", 1)
+    import_folder(conn, str(source), root, import_live_photo_sidecars=True)
+    _picture(os.path.join(root, "photos", "source", "IMG_4214_1.jpg"), 9)  # not a row
+    _companion(source, "IMG_4214_1.jpg")
+    import_folder(conn, str(source), root, import_live_photo_sidecars=True)
+    assert _visible(conn) == ["IMG_4214.jpg"]
+
+
+def test_stopping_while_pictures_are_compared_counts_as_cancelled(library, source):
+    conn, root = library
+    _picture(source / "IMG_4214.jpg", 1)
+    _companion(source, "IMG_4214_1.jpg")
+    copied: list[int] = []
+    result = import_folder(
+        conn,
+        str(source),
+        root,
+        import_live_photo_sidecars=True,
+        on_progress=lambda done, *_: copied.append(done),
+        cancel_check=lambda: len(copied) == 2,  # after the last copy
+    )
+    assert result.imported == 2 and result.cancelled

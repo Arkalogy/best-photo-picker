@@ -28,18 +28,40 @@ _UNFINISHED = "unfinished: "
 
 
 def holds_earlier_export(outdir: str) -> bool:
-    """Whether ``outdir`` is this app's export folder and still has
-    exported photos in it."""
+    """Whether ``outdir`` is this app's export folder and still has an
+    export in it: photos in ``selected``, a zip bundle, or the photos kept
+    from a bundle that was cancelled or failed."""
+    from bpp.output.export_modes import ZIP_BUNDLE_NAME
+
     try:
-        return is_export_folder(outdir) and bool(os.listdir(os.path.join(outdir, "selected")))
+        if not is_export_folder(outdir):
+            return False
+        names = os.listdir(outdir)
+    except OSError:
+        return False
+    if ZIP_BUNDLE_NAME in names or any(n.startswith(("selected-", ".bundle-")) for n in names):
+        return True
+    try:
+        return bool(os.listdir(os.path.join(outdir, "selected")))
     except OSError:  # no ``selected`` folder, or it can't be read
         return False
 
 
-def export_key(selected: list[dict[str, Any]], mode: str, fmt: str) -> str:
-    """Names what an export writes: the same key gives the same file names,
-    so writing it again replaces every photo of the first try."""
-    what = [mode, fmt, [item["filepath"] for item in selected]]
+def export_key(
+    selected: list[dict[str, Any]],
+    mode: str,
+    fmt: str,
+    *,
+    max_size: int | None = None,
+    quality: int = 85,
+    strip_metadata: bool = True,
+) -> str:
+    """Names what an export writes: the same key gives the same file names
+    and contents, so writing it again replaces every photo of the first
+    try. Every option that changes a written file is part of it (removing
+    metadata turns ``a.heic`` into ``a.jpg``: finishing an export in place
+    with another choice would leave the first try's files beside it)."""
+    what = [mode, fmt, max_size, quality, strip_metadata, [item["filepath"] for item in selected]]
     return hashlib.sha256(json.dumps(what).encode()).hexdigest()
 
 
@@ -73,7 +95,7 @@ def folder_for_export(outdir: str, key: str) -> str:
     if not holds_earlier_export(outdir):
         return outdir
     earlier = sorted(glob.glob(os.path.join(glob.escape(outdir), "export-*")), reverse=True)
-    for folder in (outdir, *earlier):
+    for folder in (outdir, *(f for f in earlier if not os.path.islink(f))):
         if _is_unfinished(folder, key):
             return folder
     base = os.path.join(outdir, _dt.datetime.now().strftime("export-%Y%m%d-%H%M%S"))
